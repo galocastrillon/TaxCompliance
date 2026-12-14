@@ -1,0 +1,1223 @@
+<title>Control de Cumplimiento Tributario</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: barra superior con ejercicio y pestañas; contenido en una columna ancha; cajón lateral para editar pruebas. */
+:root{
+  --bg:#F3F5F7; --surface:#FFFFFF; --ink:#13222E; --muted:#5A6B78; --line:#D9E1E7; --accent:#0B6B73; --accent-ink:#FFFFFF; --accent-soft:#DCEEF0;
+  --g-ok:#0ca30c; --g-exc:#fab219; --g-sin:#d03b3b; --g-por:#9aa7b2;
+  --ok:#1E7B4F; --okbg:#DDF1E6; --bad:#B4322A; --badbg:#F8DEDB; --warn:#8F5A00; --warnbg:#FBEBC8; --info:#2F5D8C; --infobg:#DEE9F5; --na:#6B7885; --nabg:#E7EBEE;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E161C; --surface:#16212A; --ink:#E6EDF2; --muted:#93A4B1; --line:#263642; --accent:#4FC1C9; --accent-ink:#0B1A1F; --accent-soft:#16363B;
+  --ok:#5CCB93; --okbg:#16352A; --g-ok:#0ca30c; --g-exc:#fab219; --g-sin:#d03b3b; --g-por:#5d6f7d;
+  --bad:#F08A82; --badbg:#3B1F1D; --warn:#E8B64F; --warnbg:#3A2E12; --info:#8DB6E3; --infobg:#172B40; --na:#8C99A5; --nabg:#202C35; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E161C; --surface:#16212A; --ink:#E6EDF2; --muted:#93A4B1; --line:#263642; --accent:#4FC1C9; --accent-ink:#0B1A1F; --accent-soft:#16363B;
+  --ok:#5CCB93; --okbg:#16352A; --g-ok:#0ca30c; --g-exc:#fab219; --g-sin:#d03b3b; --g-por:#5d6f7d;
+  --bad:#F08A82; --badbg:#3B1F1D; --warn:#E8B64F; --warnbg:#3A2E12; --info:#8DB6E3; --infobg:#172B40; --na:#8C99A5; --nabg:#202C35; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:18px;letter-spacing:.01em}
+h2{font-size:16px} h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 0 10px}
+header.top .sp{flex:1}
+.sub{color:var(--muted);font-size:12.5px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:500 14px var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+nav.tabs .badge{margin-left:6px}
+button,select,input,textarea{font:inherit;color:inherit}
+select,input[type=text],input[type=date],textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+textarea{width:100%;min-height:70px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:14px}
+.bar label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel+.panel{margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:500 26px var(--mono);line-height:1.15}
+.kpi span{color:var(--muted);font-size:12.5px}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:500;white-space:nowrap}
+tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--accent-soft)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:500;white-space:nowrap}
+.s-ok{background:var(--okbg);color:var(--ok)} .s-tarde,.s-vencido{background:var(--badbg);color:var(--bad)}
+.s-obs,.s-porvencer{background:var(--warnbg);color:var(--warn)} .s-pend{background:var(--infobg);color:var(--info)} .s-na,.s-sinplazo{background:var(--nabg);color:var(--na)}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font:500 11px var(--mono);text-align:center}
+.heat{border-collapse:separate;border-spacing:3px}
+.heat th{padding:2px 0;text-align:center;font:500 11px var(--mono);letter-spacing:0}
+.heat th.rowh{text-align:left;padding-right:10px;font:500 13px var(--sans);text-transform:none;letter-spacing:0;color:var(--ink);white-space:nowrap}
+.heat td{padding:0;border:0}
+.cell{display:block;width:34px;height:28px;border-radius:4px;border:0;cursor:pointer;font:500 11px var(--mono)}
+.cell.s-none{background:transparent;border:1px dashed var(--line);cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--nabg);min-width:140px}
+.stack i{display:block;height:100%}
+.i-ok{background:var(--ok)} .i-tarde{background:var(--bad)} .i-obs{background:var(--warn)} .i-pend{background:var(--info);opacity:.55}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field>span{font-size:12px;color:var(--muted)}
+.field.full{grid-column:1/-1}
+.drawer-bg{position:fixed;inset:0;background:rgba(10,20,28,.45);z-index:20;display:flex;justify-content:flex-end}
+.drawer{background:var(--surface);width:min(520px,100%);height:100%;overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right,0px)) 28px 20px;border-left:1px solid var(--line)}
+.drawer h2{margin-bottom:2px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:12.5px;margin:10px 0}
+.empty{padding:28px 12px;text-align:center;color:var(--muted)}
+.rep h2{margin:22px 0 8px;font-size:15px} .rep h2:first-child{margin-top:0}
+.rep p{margin:6px 0}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px}
+.apl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;margin-top:6px}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;z-index:40;font-size:13px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}.cell{width:28px}}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:in .18s ease-out}@keyframes in{from{transform:translateX(24px);opacity:.4}}}
+.hero{padding:20px 22px}.hero .big{font:500 28px var(--mono);margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0}
+.bigcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;cursor:pointer;min-height:112px}
+.bigcard:hover:not([disabled]){border-color:var(--accent)}
+.bigcard[disabled]{opacity:.55;cursor:default}
+.bigcard .n{font:500 12px var(--mono);color:var(--accent)}.bigcard b{font-size:17px}.bigcard .t{color:var(--muted);font-size:13px}
+.steps{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:14px;color:var(--muted)}
+.steps span b{display:inline-block;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);text-align:center;line-height:20px;margin-right:6px;font:500 12px var(--mono)}
+.steps .on{color:var(--ink);font-weight:600}.steps .on b{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.steps .done b{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.subnav button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:99px;padding:5px 14px;cursor:pointer;font-weight:500}
+.subnav button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.banner{border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+.banner.bad{background:var(--badbg);color:var(--bad)}.banner.warn{background:var(--warnbg);color:var(--warn)}.banner.info{background:var(--infobg);color:var(--info)}
+.radios{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px}.radios label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.bigbtn{padding:11px 22px;font-size:15px}
+textarea.tall{min-height:240px}
+.list{margin:8px 0 0;padding-left:20px}.list li{margin-bottom:6px}
+.exc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-weight:400;margin:0;cursor:pointer}
+.exc input{margin-top:3px}
+.prog{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:14px 0}.prog i{display:block;height:100%;background:var(--accent);width:0}
+.urg{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}.urg:hover{background:var(--accent-soft)}
+
+.b-ok{background:var(--g-ok);color:#fff}.b-exc{background:var(--g-exc);color:#13222E}.b-sin{background:var(--g-sin);color:#fff}.b-por{background:var(--g-por);color:#13222E}
+.b-na{background:transparent;border:1px dashed var(--line)!important;color:var(--muted)}
+.pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 20px;align-items:flex-end;margin-bottom:16px}
+.pagehead h2{font-size:22px;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin-bottom:12px}
+.dash{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.dash .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.crow{display:grid;grid-template-columns:40px 190px minmax(0,1fr) 54px;gap:12px;align-items:center;width:100%;background:none;border:0;border-radius:10px;padding:9px 8px;cursor:pointer;text-align:left}
+.crow:hover{background:var(--accent-soft)}
+.av{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--ink);font:500 11px var(--mono);flex:none}
+.av.sm{width:28px;height:28px;font-size:10px}
+.cn{display:flex;flex-direction:column;min-width:0}.cn b{font-size:14px}.cn span{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;gap:2px;height:14px;min-width:0}.seg i{border-radius:4px;min-width:4px;display:block}.seg.empty{background:var(--nabg);border-radius:4px}
+.pct{font:500 17px var(--mono);text-align:right}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-top:14px}
+.lg{display:inline-flex;align-items:center;gap:6px}.lg b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.sw{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;font:700 10px var(--sans);font-style:normal}
+.donut{width:min(210px,100%);display:block;margin:0 auto}
+.dn{fill:none}.dn.b-ok{stroke:var(--g-ok)}.dn.b-exc{stroke:var(--g-exc)}.dn.b-sin{stroke:var(--g-sin)}.dn.b-por{stroke:var(--g-por)}
+.dn-big{font:500 26px var(--mono);fill:var(--ink)}.dn-sub{font:400 11px var(--sans);fill:var(--muted)}
+.qchart{display:flex;gap:14px;align-items:flex-end;height:210px;padding-top:6px}
+.qc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;height:100%}
+.qbar{width:min(26px,60%);display:flex;flex-direction:column-reverse;gap:2px}.qbar i{display:block;border-radius:3px;min-height:3px}
+.qn{font:500 12px var(--mono)}.ql{font-size:12px;color:var(--muted);text-align:center;line-height:1.2}
+.heat2{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:center}
+.hh{font-size:12px;color:var(--muted);text-align:center}
+.tile{height:54px;border:0;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 16px var(--mono);line-height:1.15;min-width:0}
+.tile small{font:400 10.5px var(--sans)}
+.tile.t-none{background:var(--nabg);color:var(--muted)}
+.att{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px;text-align:left;cursor:pointer;border-radius:0}
+.att:hover{background:var(--accent-soft)}
+.att span.tx{display:flex;flex-direction:column;min-width:0}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 16px 4px 5px;cursor:pointer;font-weight:500}
+.chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.procs{display:grid;grid-template-columns:repeat(auto-fill,minmax(370px,1fr));gap:14px}
+.proc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.ph{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}
+.ph h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);margin:4px 0 0}
+.tag{font:500 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.pbig{font:500 26px var(--mono);text-align:right;line-height:1}.pbig small{display:block;font:400 11px var(--sans);color:var(--muted);margin-top:3px}
+.prow{display:grid;grid-template-columns:30px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-top:8px}
+.cells,.mhdr{display:grid;gap:3px}
+.mhdr{font:500 10px var(--mono);color:var(--muted);text-align:center;margin-top:6px}
+.cell2{height:24px;border:0;border-radius:5px;cursor:pointer;font:700 11px var(--sans);padding:0}
+.cell2:hover{outline:2px solid var(--ink);outline-offset:1px}
+.pcount{font:500 12px var(--mono);color:var(--muted);text-align:right}
+.proc.wide{grid-column:1/-1}
+.rtab{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.rtab th{background:var(--surface2,#eef1f4);text-align:center;padding:8px 6px;font-weight:600;border:1px solid var(--line)}.rtab td{padding:6px 8px;border:1px solid var(--line);vertical-align:middle}.rtab td.c{text-align:center}.rtab .mono{font-size:12px;word-break:break-all}
+.evb{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer;color:inherit}.evb:hover{border-color:var(--info)}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}.evgrid figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}.evgrid img{width:100%;height:110px;object-fit:cover;display:block;cursor:zoom-in}.evgrid figcaption{font-size:11px;padding:4px 6px;display:flex;justify-content:space-between;gap:4px;align-items:center}
+.evbox{background:var(--surface);border-radius:14px;width:min(960px,96vw);max-height:94vh;overflow:auto;padding:18px 20px}.evbig{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+.pdet{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:13px}
+.pdet ul{margin:6px 0 10px;padding-left:18px}.pdet li{margin-bottom:4px}
+.tip{position:fixed;z-index:50;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 10px;font-size:12.5px;white-space:pre-line;pointer-events:none;max-width:260px}
+@media (max-width:900px){.dash{grid-template-columns:1fr}.crow{grid-template-columns:36px minmax(0,1fr) 48px}.crow .seg{grid-column:1/-1;order:5}.procs{grid-template-columns:1fr}}
+
+.langsw{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--surface)}
+.langsw button{border:0;background:none;padding:5px 12px;cursor:pointer;font:500 12.5px var(--sans);color:var(--muted)}
+.langsw button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+html[lang=zh] body{font-family:'IBM Plex Sans','PingFang SC','Microsoft YaHei','Noto Sans SC','Hiragino Sans GB',system-ui,sans-serif}
+html[lang=zh] h3,html[lang=zh] th,html[lang=zh] .hh,html[lang=zh] .legend2{letter-spacing:0;text-transform:none}
+html[lang=zh] .tab-lbl{letter-spacing:0}
+.cell2{position:relative}.cell2.pro::after{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--ink)}
+.sw-pro{background:var(--surface);border:1px solid var(--ink);position:relative}.sw-pro::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--ink);display:block}
+</style>
+<div class="wrap" id="app">
+  <header class="top">
+    <div><h1 id="h1">Control de Cumplimiento Tributario</h1><div class="sub" id="subtitle">Cargando datos compartidos…</div></div>
+    <div class="sp"></div>
+    <div class="langsw" role="group" aria-label="Idioma / 语言"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="zh" aria-pressed="false">中文</button></div>
+    <label class="sub"><span id="lbl-ej">Ejercicio</span> <select id="ej"></select></label>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <main id="main"></main>
+</div>
+<div id="drawer"></div>
+<div id="evm"></div>
+<div id="toast" class="toast" hidden></div>
+<div id="tip" class="tip" hidden></div>
+
+<script>
+// ---------- Catálogo de obligaciones (programa EC-04 Finanzas) ----------
+// frec: M mensual, Q trimestral (indagación/muestra), S semestral, A anual. off: meses de desfase del plazo. trim: trimestre de prueba por defecto.
+const OBL_ALL=[
+ {id:'FIN01',n:'Declaración Impuesto a la Renta',frec:'A',trim:'C'},
+ {id:'FIN02',n:'Declaración de IVA',frec:'M',off:1},
+ {id:'FIN03',n:'Anexo Transaccional Simplificado (ATS)',frec:'M',dep:'FIN02'},
+ {id:'FIN04',n:'Anexo de Dividendos (ADI)',frec:'A',trim:'C',yo:1,cal:5},
+ {id:'FIN05',n:'ISD (solo por requerimiento presuntivo)',frec:'E',trim:'T4'},
+ {id:'FIN06',n:'Retenciones en la fuente de IR',frec:'M',off:1},
+ {id:'FIN07',n:'Autorretención de IR (solo grandes contribuyentes)',frec:'M',off:1,tipo:['gran']},
+ {id:'FIN08',n:'Entrega de información a la Administración',frec:'Q',nd:1},
+ {id:'FIN09',n:'Emisión de comprobantes de venta (muestra)',frec:'Q',nd:1},
+ {id:'FIN10',n:'Anexo de accionistas, socios y administradores (REBEFICS)',frec:'A',trim:'C',yo:1,cal:2},
+ {id:'FIN11',n:'Partes relacionadas y precios de transferencia',frec:'A',trim:'C',yo:1},
+ {id:'FIN12',n:'Pago de regalías mineras',frec:'S',act:['mineria']},
+ {id:'FIN13',n:'Patentes municipales',frec:'A',trim:'T2',yo:0},
+ {id:'FIN14',n:'1,5 por mil sobre activos totales',frec:'A',trim:'T2',yo:0},
+ {id:'FIN15',n:'Impuesto a predios urbanos y rurales',frec:'A',trim:'T2',yo:0},
+ {id:'FIN16',n:'Defraudación tributaria',frec:'Q',pf:1},
+ {id:'FIN17',n:'CEM: póliza de seguros',frec:'A',trim:'T1',act:['mineria'],nd:1},
+ {id:'FIN18',n:'SCVS: reporte de estados financieros',frec:'A',trim:'C',pf:1},
+ {id:'FIN19',n:'Tasa de Control minero',frec:'A',trim:'T4',act:['mineria']},
+ {id:'FIN20',n:'Pago a cuenta sobre utilidades no distribuidas',frec:'E',trim:'T4'},
+ {id:'FIN22',n:'Patentes de conservación minera',frec:'A',trim:'T1',act:['mineria']},
+ {id:'FIN23',n:'Utilidades de las actividades mineras',frec:'A',trim:'C',act:['mineria']},
+ {id:'FIN24',n:'Formulario informativo de actividades mineras',frec:'M',act:['mineria']},
+ {id:'FIN25',n:'Contribución temporal de seguridad (CTS)',frec:'A',trim:'T1'},
+ {id:'FIN26',n:'ISD de exportaciones',frec:'A',trim:'C'},
+];
+const OB=Object.fromEntries(OBL_ALL.map(o=>[o.id,o]));
+const OBL=OBL_ALL.filter(o=>!o.nd); // FIN.08 y FIN.09: no disponibles para evaluación (dependen de otro proceso)
+const FREC={M:'Mensual',Q:'Trimestral',S:'Semestral',A:'Anual',E:'Por evento'};
+const ACT={mineria:'Minería',hidroelectrica:'Hidroeléctrica',transmision:'Transmisión eléctrica',logistica:'Logística y portuaria'};
+const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const TRIMS=['T1','T2','T3','T4','C'];
+const NAM=['No se alcanza el umbral de operaciones para presentarlo','Sin operaciones en el período','No está obligado'];
+const ST={ok:'Cumple',tarde:'Fuera de plazo',obs:'Observado',vencido:'Vencido sin evidencia',porvencer:'Por vencer',pend:'Pendiente',sinplazo:'Sin plazo definido',na:'No aplica'};
+const SEV={tarde:6,vencido:5,obs:4,pend:3,porvencer:2,sinplazo:2,ok:1,na:0};
+const WF={pendiente:'Pendiente',en_revision:'En revisión',concluido:'Concluido'};
+
+// ---------- Estado ----------
+const S={lang:(()=>{try{const v=JSON.parse(localStorage.getItem('cct')||'{}');if(v.lang==='es'||v.lang==='zh')return v.lang}catch(e){}return /^zh/i.test(navigator.language||'')?'zh':'es'})(),view:'inicio',sub:'informe',work:'cargar',sel:[],fam:'mensual',exp:{},load:{step:1,cid:'',raw:'',res:null,skip:{},prog:0,total:0,ack:false},skipped:[],focus:null,ej:2025,dcat:'all',trim:'all',cid:'all',oid:'all',res:'all',q:'',drawer:null,rep:{tipo:'tri',trim:'T3',acum:true},ready:false,canWrite:true,uid:null};
+const D={companies:{},tests:{},hall:{},staging:{},reports:{},decl:{},prorrogas:{},feriados:{},evid:{}};
+let db=null,dl=null,usr=null,asg=null;
+const today=new Date().toISOString().slice(0,10);
+try{const v=JSON.parse(localStorage.getItem('cct')||'{}');if(['inicio','procesos','informes','trabajo','ajustes'].includes(v.view))S.view=v.view;if(v.ej)S.ej=v.ej}catch(e){}
+const save=()=>{try{localStorage.setItem('cct',JSON.stringify({view:S.view,ej:S.ej,lang:S.lang}))}catch(e){}};
+
+// ---------- Utilidades ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('es-EC',{day:'2-digit',month:'short',year:'numeric'}).replace('.',''):'—';
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function toast(m){const t=$('#toast');t.textContent=trS(m);t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'cia';
+const companies=()=>Object.values(D.companies).sort((a,b)=>(a.orden??99)-(b.orden??99)||a.nombre.localeCompare(b.nombre));
+const applies=(c,o)=>c.apl&&o.id in c.apl?c.apl[o.id]:((!o.act||o.act.includes(c.actividad))&&(!o.tipo||o.tipo.includes(c.tipo||'ordinario')));
+
+function periodsOf(o,y,cid){
+  if(o.frec==='E'){const pre=cid+'__'+o.id+'__';const ks=Object.keys(D.tests).filter(k=>k.startsWith(pre+y+'-')).map(k=>k.slice(pre.length)).sort();return ks.length?ks:[y+'-E']}
+  if(o.frec==='M')return[...Array(12)].map((_,i)=>y+'-'+String(i+1).padStart(2,'0'));
+  if(o.frec==='Q')return[1,2,3,4].map(i=>y+'-T'+i);
+  if(o.frec==='S')return[y+'-S1',y+'-S2'];
+  return[y+'-A'];
+}
+function perLabel(o,p){const[y,k]=p.split('-');
+  if(o.frec==='E')return k==='E'?'Por requerimiento '+y:(/^\d\d$/.test(k)?MES[+k-1]+' '+y:p);
+  if(o.frec==='M')return MES[+k-1]+' '+y; if(o.frec==='Q')return 'Trimestre '+k.slice(1)+' '+y;
+  if(o.frec==='S')return 'Semestre '+k.slice(1)+' '+y; return 'Ejercicio '+y}
+const DIA9={1:10,2:12,3:14,4:16,5:18,6:20,7:22,8:24,9:26,0:28};
+function calDef(c,o){if(!o.cal||!c.ruc)return null;const d=DIA9[String(c.ruc).replace(/\D/g,'')[8]];return d?String(o.cal).padStart(2,'0')+'-'+String(d).padStart(2,'0'):null}
+// ---------- Días hábiles ----------
+// Feriados nacionales (fuente: prensa; verificar con el calendario oficial). 3.er valor 1 = fecha dudosa.
+const HOL0=[['2025-01-01','Año Nuevo'],['2025-01-02','Descanso decretado',1],['2025-01-03','Descanso decretado',1],['2025-03-03','Carnaval'],['2025-03-04','Carnaval'],['2025-04-18','Viernes Santo'],['2025-05-02','Día del Trabajo (trasladado)',1],['2025-05-23','Batalla de Pichincha (trasladado)'],['2025-08-11','Primer Grito de Independencia (trasladado)'],['2025-10-10','Independencia de Guayaquil (trasladado)'],['2025-11-03','Independencia de Cuenca / Difuntos',1],['2025-11-04','Día de los Difuntos (trasladado)',1],['2025-12-25','Navidad'],
+['2026-01-01','Año Nuevo'],['2026-01-02','Puente de Año Nuevo',1],['2026-02-16','Carnaval'],['2026-02-17','Carnaval'],['2026-04-03','Viernes Santo'],['2026-04-30','Día no laborable decretado',1],['2026-05-01','Día del Trabajo'],['2026-05-25','Batalla de Pichincha (trasladado)'],['2026-08-10','Primer Grito de Independencia'],['2026-10-09','Independencia de Guayaquil'],['2026-11-02','Día de los Difuntos'],['2026-11-03','Independencia de Cuenca',1],['2026-12-25','Navidad'],
+['2027-01-01','Año Nuevo'],['2027-02-08','Carnaval'],['2027-02-09','Carnaval'],['2027-03-26','Viernes Santo'],['2027-04-30','Día del Trabajo (trasladado)'],['2027-05-24','Batalla de Pichincha'],['2027-08-09','Primer Grito de Independencia (trasladado)'],['2027-10-08','Independencia de Guayaquil (trasladado)'],['2027-11-01','Día de los Difuntos'],['2027-11-02','Día de los Difuntos'],['2027-12-25','Navidad']];
+let holKey=-1,holMap=null;
+function holidays(){const k=D._v||0;if(holMap&&holKey===k)return holMap;const m={};
+  for(const [f,n,d] of HOL0)m[f]={fecha:f,nombre:n,dud:!!d,base:true};
+  for(const x of Object.values(D.feriados||{})){if(!x.fecha)continue;if(x.off)delete m[x.fecha];else m[x.fecha]={fecha:x.fecha,nombre:x.nombre||'Feriado',dud:false,base:false,id:x.id}}
+  holKey=k;return holMap=m}
+function nextBiz(f){if(!f)return f;const h=holidays();const d=new Date(f+'T00:00:00');if(isNaN(d))return f;
+  for(let i=0;i<20;i++){const w=d.getDay();if(w!==0&&w!==6&&!h[iso(d)])break;d.setDate(d.getDate()+1)}return iso(d)}
+function limiteCalc(o,c,p,t,ov){return nextBiz(limiteRaw(o,c,p,t,ov))}
+function limiteRaw(o,c,p,t,ov){
+  if(t&&t.limite)return t.limite;
+  if(o.yo!==undefined&&c.lim&&c.lim[o.id]){const m=String(c.lim[o.id]).match(/^(\d{1,2})-(\d{1,2})$/);if(m)return (+String(p).slice(0,4)+o.yo)+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')}
+  {const cd=calDef(c,o);if(cd&&o.yo!==undefined){const[mm,dd]=cd.split('-').map(Number),d=new Date(+String(p).slice(0,4)+o.yo,mm-1,dd);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return iso(d)}}
+  if(o.id==='FIN12'&&c.ruc&&(c.tipo||'ordinario')==='ordinario'){const d9=DIA9[String(c.ruc).replace(/\D/g,'')[8]],k=String(p).split('-'),y=+k[0];if(d9&&k[1]==='S1')return y+'-09-'+String(d9).padStart(2,'0');if(d9&&k[1]==='S2')return (y+1)+'-03-'+String(d9).padStart(2,'0')}
+  if(o.dep){const o2=OB[o.dep],k2=c.id+'__'+o2.id+'__'+p,l2=limiteCalc(o2,c,p,(ov&&ov[k2])||D.tests[k2],ov);if(!l2)return null;
+    const d=new Date(l2+'T00:00:00');d.setMonth(d.getMonth()+1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return iso(d)}
+  const dm=c.dia||DIA9[String(c.ruc||'').replace(/\D/g,'')[8]];if(o.frec==='M'&&o.off!=null&&dm){const[y,m]=p.split('-').map(Number);const d=new Date(y,m-1+o.off,dm);
+    while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return iso(d)}
+  return null}
+function trimOf(o,p,limite,y,t){
+  if(t&&t.trim)return t.trim;
+  if(o.frec==='M'||(o.frec==='E'&&/^\d\d$/.test(p.split('-')[1])))return 'T'+Math.ceil(+p.split('-')[1]/3);
+  if(limite){const d=new Date(limite+'T00:00:00');return d.getFullYear()>y?'C':'T'+(Math.floor(d.getMonth()/3)+1)}
+  const k=p.split('-')[1];
+  if(o.frec==='M')return 'T'+Math.ceil(+k/3);
+  if(o.frec==='Q')return k;
+  if(o.frec==='S')return k==='S1'?'T3':'C';
+  return o.trim||'C'}
+function evalRow(r){
+  const t=r.t||{};
+  if(t.estado==='na')return 'na';
+  if(r.o.pf)return 'pend';
+  if(r.o.frec==='E'&&!r.t)return 'na';
+  if(t.res==='cumple')return 'ok'; if(t.res==='observado')return 'obs'; if(t.res==='incumple')return 'tarde';
+  if(t.presentado){if(!r.limite){r.sinlim=true;return 'ok'}return t.presentado<=r.limite?'ok':'tarde'}
+  if(t.estado==='concluido')return 'ok';
+  if(!r.limite)return 'pend';
+  return r.limite<today?'vencido':'porvencer'}
+
+let rowsCache=null,rowsKey='';
+function prorrogaFor(cid,oid,per){
+  const y=String(per).slice(0,4);let best=null,bs=-1;
+  for(const x of Object.values(D.prorrogas)){
+    if(!x.nueva||String(x.ej)!==y)continue;if(x.cid!=='all'&&x.cid!==cid)continue;if(x.oid!=='all'&&x.oid!==oid)continue;if(x.per&&x.per!==per)continue;
+    const sc=(x.cid!=='all'?4:0)+(x.oid!=='all'?2:0)+(x.per?1:0);
+    if(sc>bs||(sc===bs&&x.nueva>best.nueva)){best=x;bs=sc}}
+  return best}
+function rows(){
+  const key=S.ej+'|'+Object.keys(D.prorrogas).length+'|'+Object.keys(D.tests).length+'|'+JSON.stringify(D.companies).length+'|'+(D._v||0);
+  if(rowsCache&&rowsKey===key)return rowsCache;
+  const out=[];
+  for(const c of companies())for(const o of OBL){
+    if(!applies(c,o))continue;
+    for(const p of periodsOf(o,S.ej,c.id)){
+      const id=c.id+'__'+o.id+'__'+p, t=D.tests[id]||null, limOrig=limiteCalc(o,c,p,t), pr=prorrogaFor(c.id,o.id,p), pn=pr?nextBiz(pr.nueva):null, ext=!!(pr&&(!limOrig||pn>limOrig)), limite=ext?pn:limOrig;
+      const r={id,c,o,p,t,limite,limOrig,pro:ext?pr:null,trim:trimOf(o,p,limOrig,S.ej,t)};
+      r.st=evalRow(r);out.push(r)}}
+  rowsKey=key;return rowsCache=out}
+const ejecutada=r=>r.st!=='na'&&(r.t&&(r.t.presentado||r.t.estado==='en_revision'||r.t.estado==='concluido'||r.t.res));
+function summarize(list){
+  const a=list.filter(r=>r.st!=='na');const n=k=>a.filter(r=>r.st===k).length;
+  const ok=n('ok'),tarde=n('tarde'),obs=n('obs'),ven=n('vencido');
+  return{plan:a.length,ejec:a.filter(ejecutada).length,ok,tarde,obs,ven,pend:a.length-ok-tarde-obs-ven,
+    eval:ok+tarde+obs,cump:pct(ok,ok+tarde+obs)}}
+function filtered(){
+  return rows().filter(r=>(S.trim==='all'||r.trim===S.trim)&&(S.cid==='all'||r.c.id===S.cid)&&(S.oid==='all'||r.o.id===S.oid)
+    &&(S.res==='all'||(S.res==='pendientes'?['pend','porvencer','sinplazo','vencido'].includes(r.st):r.st===S.res))
+    &&(!S.q||(r.c.nombre+' '+r.o.id+' '+r.o.n+' '+(r.t?.comprobante||'')+' '+(r.t?.obs||'')).toLowerCase().includes(S.q.toLowerCase())))}
+
+// ---------- Base de datos ----------
+async function boot(){
+  fillEj();
+  try{usr=await claude.use('user')}catch(e){}
+  db=await claude.use('db'); try{dl=await claude.use('downloads')}catch(e){} try{asg=await claude.use('assets')}catch(e){}
+  if(usr){try{S.uid=await usr.id()}catch(e){} try{const w=await usr.can('data.write');if(w===false)S.canWrite=false}catch(e){}}
+  render();
+  if(!db){$('#subtitle').textContent=trS('Sin conexión a la base de datos compartida: se muestra solo el programa vacío.');return}
+  const timer=setTimeout(()=>{if(!S.ready)$('#subtitle').textContent=trS('Los datos compartidos no responden todavía. Se mostrará lo que llegue.')},10000);
+  for(const k of ['companies','tests','hall','staging','reports','decl','prorrogas','feriados','evid']){
+    const name={companies:'companies',tests:'tests',hall:'hallazgos',staging:'staging',reports:'reports',decl:'decl',prorrogas:'prorrogas',feriados:'feriados',evid:'evid'}[k];
+    db.collection(name).onSnapshot(snap=>{
+      const m={};snap.docs.forEach(d=>{m[d.id]={...d.data(),id:d.id}});D[k]=m;D._v=(D._v||0)+1;
+      S.ready=true;clearTimeout(timer);schedule()},e=>{$('#subtitle').textContent=trS('No se pudo leer los datos compartidos')+' ('+name+', '+(e&&e.code||'error')+')'})}
+}
+let raf=0;function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!document.activeElement||!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)||S.view==='resumen')render()})}
+async function put(col,id,data){
+  if(!db)return toast('Sin base de datos');
+  try{await db.collection(col).doc(id).set({...data,por:S.uid||null,ts:new Date().toISOString()});return true}
+  catch(e){toast('No se pudo guardar · '+(e&&e.code||'error')+' · ¿Tienes permiso de edición?');return false}}
+async function del(col,id){try{await db.collection(col).doc(id).delete()}catch(e){toast('No se pudo eliminar')}}
+
+// ---------- Vistas ----------
+function fillEj(){const s=$('#ej');s.innerHTML=[2024,2025,2026,2027].map(y=>`<option ${y===S.ej?'selected':''}>${y}</option>`).join('');
+  s.onchange=()=>{S.ej=+s.value;S.rep.trim='T3';S.trim=defTrim();S.skipped=[];S.focus=null;save();render()}}
+function tabs(){
+  const nq=queue(true).length;
+  const T=[['inicio','Resumen'],['procesos','Procesos'],['informes','Informes'],['trabajo','Trabajo'],['ajustes','Ajustes']];
+  $('#tabs').innerHTML=T.map(([k,l])=>`<button role="tab" aria-selected="${S.view===k}" data-view="${k}">${l}${k==='trabajo'&&nq?`<span class="badge">${nq}</span>`:''}</button>`).join('')}
+function lastLoad(){
+  const m=D.reports['meta-ultima-carga'];let ts=m&&m.ts,who=m&&m.sigla;
+  if(!ts){for(const d of Object.values(D.decl))if(d.ts&&(!ts||d.ts>ts)){ts=d.ts;const c=D.companies[d.cid];who=c?sig(c):''}}
+  if(!ts)return '';const d=new Date(ts);if(isNaN(d))return '';
+  return iso(d)+(who?' ('+who+')':'')}
+function render(){
+  tabs();
+  const n=companies().length;
+  $('#subtitle').textContent=trS(!S.ready&&db?'Cargando datos compartidos…':`${n} compañías · ejercicio ${S.ej}${(()=>{const l=lastLoad();return l?' · última carga: '+fmt(l.slice(0,10))+l.slice(10):' · sin cargas todavía'})()}${S.canWrite?'':' · solo lectura'}`);
+  const v={inicio:vInicio,procesos:vProcesos,informes:vInformes,trabajo:vTrabajo,ajustes:vCompanias}[S.view]||vInicio;
+  $('#main').innerHTML=v();
+  drawer();
+  renderEvm();
+  applyLang();
+}
+const optC=(sel,all=true)=>(all?`<option value="all">Todas las compañías</option>`:'')+companies().map(c=>`<option value="${c.id}" ${sel===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('');
+const optT=sel=>[['all','Todos los trimestres'],['T1','T1 (ene–mar)'],['T2','T2 (abr–jun)'],['T3','T3 (jul–sep)'],['T4','T4 (oct–dic)'],['C','Cierre '+(S.ej+1)]].map(([k,l])=>`<option value="${k}" ${sel===k?'selected':''}>${l}</option>`).join('');
+const pill=st=>`<span class="pill s-${st}">${ST[st]}</span>`;
+function emptyBlock(){return `<div class="panel empty"><b>Aún no hay compañías cargadas.</b><br>Ve a la pestaña Compañías y agrega la primera para generar el programa de pruebas.</div>`}
+
+function vResumen(){
+  if(!companies().length)return emptyBlock();
+  const list=rows().filter(r=>S.trim==='all'||r.trim===S.trim), s=summarize(list);
+  const k=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  let h=`<div class="bar"><label>Trimestre <select id="f-trim">${optT(S.trim)}</select></label>
+    <span class="sub">Las pruebas mensuales van en el trimestre del mes que cubren. Las anuales y semestrales, en el trimestre de su fecha límite; «Cierre» agrupa lo que vence después de diciembre.</span></div>
+  <div class="kpis">${k(s.plan,'pruebas planificadas')}${k(s.ejec,'con evidencia o en revisión')}${k(s.cump,'cumplimiento sobre lo evaluado')}${k(s.tarde+s.obs,'excepciones (fuera de plazo u observadas)')}${k(s.ven,'vencidas sin evidencia')}</div>`;
+  h+=`<div class="panel"><h3>Avance por compañía</h3><div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Planificadas</th><th>Ejecutadas</th><th>Avance</th><th>Cumple</th><th>Fuera de plazo</th><th>Observado</th><th>Vencidas</th><th>Cumplimiento</th></tr></thead><tbody>`;
+  for(const c of companies()){const x=summarize(list.filter(r=>r.c.id===c.id));const w=v=>x.plan?(100*v/x.plan).toFixed(1)+'%':'0';
+    h+=`<tr><td><b>${esc(c.nombre)}</b><div class="sub">${ACT[c.actividad]||''}</div></td><td class="num">${x.plan}</td><td class="num">${x.ejec}</td>
+    <td><div class="stack" title="verde: cumple · rojo: fuera de plazo · ámbar: observado · azul: pendiente"><i class="i-ok" style="width:${w(x.ok)}"></i><i class="i-tarde" style="width:${w(x.tarde+x.ven)}"></i><i class="i-obs" style="width:${w(x.obs)}"></i><i class="i-pend" style="width:${w(x.pend)}"></i></div></td>
+    <td class="num">${x.ok}</td><td class="num">${x.tarde}</td><td class="num">${x.obs}</td><td class="num">${x.ven}</td><td class="num">${x.cump}</td></tr>`}
+  h+=`</tbody></table></div></div>`;
+  h+=`<div class="panel"><h3>Mapa de cumplimiento por obligación</h3><div class="tblwrap" style="margin-top:8px"><table class="heat"><thead><tr><th></th>${OBL.map(o=>`<th title="${esc(o.n)}">${o.id.slice(3)}</th>`).join('')}</tr></thead><tbody>`;
+  for(const c of companies()){h+=`<tr><th class="rowh">${esc(c.nombre)}</th>`;
+    for(const o of OBL){const rs=list.filter(r=>r.c.id===c.id&&r.o.id===o.id&&r.st!=='na');
+      if(!rs.length){h+=`<td><span class="cell s-none"></span></td>`;continue}
+      const worst=rs.reduce((a,r)=>SEV[r.st]>SEV[a]?r.st:a,'na');const okN=rs.filter(r=>r.st==='ok').length;
+      h+=`<td><button class="cell s-${worst==='porvencer'?'pend':worst}" data-go="${c.id}|${o.id}" title="${esc(o.id+' '+o.n+' · '+ST[worst]+' · '+okN+'/'+rs.length+' cumplen')}">${okN}/${rs.length}</button></td>`}
+    h+=`</tr>`}
+  h+=`</tbody></table></div><div class="legend">${['ok','tarde','vencido','obs','pend'].map(k=>`<span>${pill(k)}</span>`).join('')}<span>Celda vacía: no aplica a la compañía. Clic en una celda para ver sus pruebas.</span></div></div>`;
+  return h}
+
+function vPrograma(){
+  if(!companies().length)return emptyBlock();
+  const list=filtered();
+  let h=`<div class="bar">
+   <label>Compañía <select id="f-cid">${optC(S.cid)}</select></label>
+   <label>Obligación <select id="f-oid"><option value="all">Todas</option>${OBL.map(o=>`<option value="${o.id}" ${S.oid===o.id?'selected':''}>${o.id} · ${esc(o.n)}</option>`).join('')}</select></label>
+   <label>Trimestre <select id="f-trim">${optT(S.trim)}</select></label>
+   <label>Resultado <select id="f-res"><option value="all">Todos</option><option value="pendientes" ${S.res==='pendientes'?'selected':''}>Pendientes de evidencia</option>${['ok','tarde','obs','vencido','na'].map(k=>`<option value="${k}" ${S.res===k?'selected':''}>${ST[k]}</option>`).join('')}</select></label>
+   <input type="text" id="f-q" placeholder="Buscar comprobante, texto…" value="${esc(S.q)}" aria-label="Buscar">
+   <span class="sub">${list.length} pruebas</span><span style="flex:1"></span>
+   <button class="btn sm" data-act="csv">Exportar CSV</button></div>
+   <div class="panel" style="padding:0"><div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Obligación</th><th>Período</th><th>T.</th><th>Fecha límite</th><th>Presentado</th><th>Comprobante</th><th>Resultado</th><th>Flujo</th></tr></thead><tbody>`;
+  const cap=list.slice(0,400);
+  for(const r of cap){const t=r.t||{};
+    h+=`<tr class="click" data-edit="${r.id}"><td>${esc(r.c.nombre)}</td><td><span class="mono">${r.o.id}</span> ${esc(r.o.n)}</td><td>${perLabel(r.o,r.p)}</td><td class="mono">${r.trim==='C'?'Cierre':r.trim}</td>
+    <td class="num">${r.limite?fmt(r.limite):`<span class="sub">${r.o.frec==='M'?'definir día en Compañías':'—'}</span>`}</td><td class="num">${fmt(t.presentado)}${t.sustitutiva?`<div class="sub">sust. ${fmt(t.sustitutiva)}</div>`:''}</td>
+    <td class="mono">${esc(t.comprobante||'')}</td><td>${pill(r.st)}</td><td>${WF[t.estado]||(t.estado==='na'?'—':'Pendiente')}</td></tr>`}
+  if(!cap.length)h+=`<tr><td colspan="9" class="empty">Ninguna prueba coincide con los filtros.</td></tr>`;
+  h+=`</tbody></table></div></div>`;
+  if(list.length>cap.length)h+=`<p class="sub">Se muestran las primeras 400. Afina los filtros para ver el resto.</p>`;
+  return h}
+
+
+// ---------- Evidencia (capturas de pantalla) ----------
+const evSrc=id=>'/_blob/'+id;
+function renderEvm(){const el=$('#evm');if(!el)return;const tid=S.evm;
+  if(!tid){el.innerHTML='';return}
+  const r=rows().find(x=>x.id===tid);if(!r){el.innerHTML='';return}
+  const shots=(D.evid[tid]||{}).shots||[],can=S.canWrite&&asg;
+  el.innerHTML=`<div class="drawer-bg" data-evclose="1" style="justify-content:center;align-items:center"><div class="evbox" role="dialog">
+   <div class="sub mono">${r.o.id} · ${FREC[r.o.frec]}</div><h2 style="margin:2px 0">${esc(r.o.n)}</h2><div class="sub">${esc(r.c.nombre)} · ${perLabel(r.o,r.p)}</div>
+   <p style="margin:8px 0"><span class="pill s-${r.st}">${evalText(r)}</span> <span class="sub">Fecha máxima: ${r.limite?fmt(r.limite):'sin definir'} · Presentado: ${r.t&&r.t.presentado?fmt(r.t.presentado):'—'}</span></p>
+   ${can?`<div class="note">Pega la captura con Ctrl+V (o ⌘+V) o elige un archivo de imagen. Guarda la pantalla del SRI donde se vea la fecha y el comprobante.</div><div class="bar"><button class="btn pri" data-act="ev-pick">Elegir imagen</button><input type="file" id="ev-file" accept="image/*" multiple hidden></div>`:'<p class="sub">Solo las personas con permiso de edición pueden adjuntar capturas.</p>'}
+   ${shots.length?`<div class="evgrid">${shots.map((x,i)=>`<figure><img src="${evSrc(x.id)}" alt="Captura ${i+1}" data-evbig="${i}"><figcaption><span>${fmt((x.ts||'').slice(0,10))}</span>${can?`<button class="evb" data-evdel="${i}">Quitar</button>`:''}</figcaption></figure>`).join('')}</div>`:'<p class="sub">Aún no hay capturas para esta prueba.</p>'}
+   ${S.evbig!=null&&shots[S.evbig]?`<img class="evbig" src="${evSrc(shots[S.evbig].id)}" alt="Captura ampliada">`:''}
+   <div class="bar" style="margin-top:12px"><button class="btn" data-evclose="1">Cerrar</button></div></div></div>`;
+  trDom(el)}
+async function shrink(file){
+  const bmp=await createImageBitmap(file),k=Math.min(1,1800/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',0.85))}
+async function evAdd(files){
+  const tid=S.evm;if(!tid||!asg||!S.canWrite)return;let added=[];
+  for(const f of files){if(!/^image\//.test(f.type))continue;
+    try{const b=await shrink(f),up=await asg.upload(b);added.push({id:up.id,ts:new Date().toISOString(),by:S.uid||null})}catch(e){toast('No se pudo subir la imagen · '+(e&&e.code||'error'))}}
+  if(!added.length)return;
+  const prev=(D.evid[tid]||{}).shots||[],doc={tid,shots:[...prev,...added]};
+  if(await put('evid',tid,doc)){D.evid[tid]={...doc,id:tid};D._v++;render();toast('Captura guardada')}}
+async function evDel(i){
+  const tid=S.evm,cur=(D.evid[tid]||{}).shots||[],x=cur[i];if(!x)return;
+  const shots=cur.filter((_,k)=>k!==i);
+  if(await put('evid',tid,{tid,shots})){D.evid[tid]={tid,shots,id:tid};D._v++;S.evbig=null;render();try{asg&&await asg.delete(x.id)}catch(e){}}}
+document.addEventListener('paste',e=>{if(!S.evm)return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();evAdd(fs)}});
+function drawer(){
+  const el=$('#drawer');const d=S.drawer;
+  if(!d){el.innerHTML='';return}
+  if(String(d).startsWith('hall:'))return hallDrawer(d.slice(5));
+  const r=rows().find(x=>x.id===d);if(!r){el.innerHTML='';return}
+  const t=r.t||{};const ro=S.canWrite?'':'disabled';
+  el.innerHTML=`<div class="drawer-bg" data-close="1"><aside class="drawer" role="dialog" aria-label="Editar prueba" data-stop="1">
+   <div class="sub mono">${r.o.id} · ${FREC[r.o.frec]}</div><h2>${esc(r.o.n)}</h2><div class="sub">${esc(r.c.nombre)} · ${perLabel(r.o,r.p)}</div>
+   <p>${pill(r.st)} <span class="sub">Fecha límite: ${r.limite?fmt(r.limite):'sin definir'}</span>${r.st==='na'&&t.naMotivo?` <span class="sub">· ${esc(t.naMotivo)}</span>`:''}${r.pro?` <span class="sub">· prórroga (original ${fmt(r.limOrig)})</span>`:''}</p>
+   ${r.o.id==='FIN06'?'<div class="note">Incluye la muestra de comprobantes de retención (plazo máximo de 5 días desde la recepción de la factura). Registra el hallazgo en la pestaña Hallazgos.</div>':''}
+   ${r.o.pf?'<div class="note">Este proceso queda «Pendiente» hasta que la app esté finalizada: por ahora no se evalúa ni aparece en la cola de revisión.</div>':''}${r.o.id==='FIN05'?'<div class="note">El ISD no se presenta cada mes: solo cuando hay un requerimiento presuntivo. Esta fila queda «No aplica» mientras no haya declaraciones registradas.</div>':''}${r.o.id==='FIN16'?fin16Block(r):''}
+   <div class="pdet" style="margin:10px 0"><label class="chk"><input type="checkbox" id="e-na" ${t.estado==='na'?'checked':''} ${ro}> <b>No aplica en este período</b></label>
+    <label class="field" style="margin-top:6px"><span>Motivo (queda en el informe)</span><select id="e-namot" ${ro}>${['No se alcanza el umbral de operaciones para presentarlo','Sin operaciones en el período','No está obligado'].map(m=>`<option ${(t.naMotivo||NAM[0])===m?'selected':''}>${m}</option>`).join('')}</select></label>
+    ${r.o.id==='FIN11'?'<p class="sub" style="margin:6px 0 0">Anexo de operaciones con partes relacionadas: solo se presenta si las operaciones del año superan el umbral del SRI. Si no se supera, márcalo como «No aplica» y no se cuenta como incumplimiento.</p>':''}</div>
+   <div class="grid2">
+    <label class="field"><span>Fecha de presentación / pago</span><input type="date" id="e-presentado" value="${t.presentado||''}" ${ro}></label>
+    <label class="field"><span>Fecha sustitutiva (si hubo)</span><input type="date" id="e-sustitutiva" value="${t.sustitutiva||''}" ${ro}></label>
+    <label class="field"><span>Nº de comprobante / formulario</span><input type="text" id="e-comprobante" class="mono" value="${esc(t.comprobante||'')}" ${ro}></label>
+    <label class="field"><span>Fecha límite (reemplaza el cálculo)</span><input type="date" id="e-limite" value="${t.limite||''}" ${ro}></label>
+    <label class="field full"><span>Evidencia (enlace a la carpeta o archivo)</span><input type="text" id="e-evidencia" value="${esc(t.evidencia||'')}" ${ro}></label>
+    <label class="field"><span>Resultado manual (pruebas sin fecha)</span><select id="e-res" ${ro}><option value="">Calcular por fechas</option>${[['cumple','Cumple'],['observado','Observado'],['incumple','No cumple']].map(([k,l])=>`<option value="${k}" ${t.res===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="field"><span>Estado del flujo</span><select id="e-estado" ${ro}>${[['pendiente','Pendiente'],['en_revision','En revisión'],['concluido','Concluido'],['na','No aplica en el período']].map(([k,l])=>`<option value="${k}" ${(t.estado||'pendiente')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="field"><span>Trimestre de prueba</span><select id="e-trim" ${ro}><option value="">Por defecto (${r.trim==='C'?'Cierre':r.trim})</option>${TRIMS.map(k=>`<option value="${k}" ${t.trim===k?'selected':''}>${k==='C'?'Cierre':k}</option>`).join('')}</select></label>
+    <label class="field full"><span>Observación / conclusión de la prueba</span><textarea id="e-obs" ${ro}>${esc(t.obs||'')}</textarea></label>
+    <label class="field full"><span>Si fue presentada tarde: causa de la tardanza</span><textarea id="e-causa" ${ro}>${esc(t.causa||'')}</textarea></label>
+    <label class="field"><span>Razonabilidad (criterio del auditor)</span><select id="e-razon" ${ro}>${[['','Por evaluar'],['razonable','Razonable'],['no_razonable','No razonable']].map(([k,l])=>`<option value="${k}" ${(t.razon||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   </div>
+   ${(()=>{const own=D.prorrogas[r.id]||{};return `<div class="pdet" style="margin-top:14px"><b>Prórroga del SRI</b>
+    <p class="sub" style="margin:4px 0 8px">${r.pro?`Plazo ampliado hasta ${fmt(r.pro.nueva)}${r.pro.ref?` · <span class="mono">${esc(r.pro.ref)}</span>`:''}${r.limOrig?` (original ${fmt(r.limOrig)}).`:'.'}${r.pro.id&&r.pro.id!==r.id?' Esta revisión usa una prórroga general (ver Ajustes).':''}`:'Si el SRI otorgó una prórroga, regístrala aquí: la nueva fecha reemplaza la fecha límite para evaluar el cumplimiento.'}</p>
+    <div class="grid2"><label class="field"><span>Nueva fecha límite (prórroga)</span><input type="date" id="e-pnew" value="${own.nueva||''}" ${ro}></label>
+    <label class="field"><span>Referencia (resolución u oficio)</span><input type="text" id="e-pref" value="${esc(own.ref||'')}" ${ro}></label>
+    <label class="field full"><span>Motivo</span><input type="text" id="e-pmot" value="${esc(own.motivo||'')}" ${ro}></label></div>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" data-act="save-pro" ${ro}>Registrar prórroga</button>${own.nueva&&S.canWrite?'<button class="btn sm" data-act="del-pro">Quitar prórroga</button>':''}</div></div>`})()}
+   <p class="sub">${t.ts?'Última edición: '+new Date(t.ts).toLocaleString('es-EC'):'Sin registro guardado todavía.'}</p>
+   <div class="bar"><button class="btn pri" data-act="save-test" ${ro}>Guardar</button><button class="btn" data-close="1">Cerrar</button>${t.ts&&S.canWrite?`<button class="btn sm" data-act="reset-test">Borrar registro</button>`:''}</div>
+  </aside></div>`}
+
+function vValidar(){
+  const L=Object.values(D.staging).sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+  let h=`<div class="panel"><h3>Datos recopilados por el agente del SRI</h3>
+   <p class="sub">Pega aquí la tabla cruda del SRI, ya sea de declaraciones o de anexos (columnas separadas por tabulación; la de anexos con su encabezado), o el JSON del agente. La tabla se guarda completa en la Base SRI, se clasifica y las pruebas con código FIN quedan abajo para que las aceptes. Nada pasa al programa hasta que lo aceptes.</p>
+   <div class="bar"><label>Compañía de la tabla <select id="v-cid">${optC(S.cid,false)}</select></label></div>
+   <p class="sub" style="margin-top:0"></p>
+   <textarea id="imp" placeholder='[{"ruc":"0190168018001","oblig":"FIN02","periodo":"2026-03","presentado":"2026-04-09","comprobante":"992821626121","evidencia":"enlace"}]' class="mono" ${S.canWrite?'':'disabled'}></textarea>
+   <div class="bar" style="margin-top:8px"><button class="btn" data-act="import" ${S.canWrite?'':'disabled'}>Importar a «Por validar»</button><button class="btn" data-act="accept-all" ${S.canWrite?'':'disabled'}>Aceptar todos los válidos</button></div></div>`;
+  h+=`<div class="panel" style="padding:0"><div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Obligación</th><th>Período</th><th>Presentado</th><th>Comprobante</th><th>Fuente</th><th></th></tr></thead><tbody>`;
+  for(const s of L){const c=D.companies[s.cid];const o=OB[s.oid];
+    h+=`<tr><td>${esc(c?c.nombre:s.cid)}</td><td class="mono">${esc(s.oid)}</td><td>${esc(s.per)}</td><td class="num">${fmt(s.presentado)}</td><td class="mono">${esc(s.comprobante||'')}</td><td>${esc(s.fuente||'SRI')}</td>
+    <td style="white-space:nowrap"><button class="btn sm pri" data-accept="${s.id}" ${(c&&o&&S.canWrite)?'':'disabled'}>Aceptar</button> <button class="btn sm" data-discard="${s.id}" ${S.canWrite?'':'disabled'}>Descartar</button></td></tr>`}
+  if(!L.length)h+=`<tr><td colspan="7" class="empty">No hay datos por validar.</td></tr>`;
+  return h+`</tbody></table></div></div>`}
+
+function vHallazgos(){
+  const L=Object.values(D.hall).filter(x=>x.ej==null||x.ej===S.ej).sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));
+  let h=`<div class="bar"><button class="btn pri" data-act="new-hall" ${S.canWrite?'':'disabled'}>Nuevo hallazgo</button><span class="sub">${L.length} del ejercicio ${S.ej}</span></div>`;
+  h+=`<div class="panel" style="padding:0"><div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Obligación</th><th>Hallazgo</th><th>Recomendación</th><th>Responsable</th><th>Severidad</th><th>Estado</th></tr></thead><tbody>`;
+  for(const x of L){const c=D.companies[x.cid];
+    h+=`<tr class="click" data-hall="${x.id}"><td>${esc(c?c.nombre:x.cid||'—')}</td><td class="mono">${esc(x.oid||'')}</td><td>${esc(x.texto)}</td><td>${esc(x.reco||'')}</td><td>${esc(x.resp||'')}</td>
+    <td><span class="pill ${x.sev==='alta'?'s-tarde':x.sev==='media'?'s-obs':'s-na'}">${esc(x.sev||'baja')}</span></td><td>${x.cerrado?'<span class="pill s-ok">Cerrado</span>':'<span class="pill s-pend">Abierto</span>'}</td></tr>`}
+  if(!L.length)h+=`<tr><td colspan="7" class="empty">Sin hallazgos registrados para ${S.ej}.</td></tr>`;
+  return h+`</tbody></table></div></div>`}
+function hallDrawer(id){
+  const x=id==='new'?{}:D.hall[id]||{};
+  $('#drawer').innerHTML=`<div class="drawer-bg" data-close="1"><aside class="drawer" role="dialog" aria-label="Hallazgo" data-stop="1"><h2>${id==='new'?'Nuevo hallazgo':'Hallazgo'}</h2>
+  <div class="grid2" style="margin-top:12px">
+   <label class="field"><span>Compañía</span><select id="h-cid">${optC(x.cid,false)}</select></label>
+   <label class="field"><span>Obligación</span><select id="h-oid"><option value="">General</option>${OBL.map(o=>`<option value="${o.id}" ${x.oid===o.id?'selected':''}>${o.id} · ${esc(o.n)}</option>`).join('')}</select></label>
+   <label class="field full"><span>Hallazgo</span><textarea id="h-texto">${esc(x.texto||'')}</textarea></label>
+   <label class="field full"><span>Recomendación</span><textarea id="h-reco">${esc(x.reco||'')}</textarea></label>
+   <label class="field"><span>Responsable</span><input type="text" id="h-resp" value="${esc(x.resp||'')}"></label>
+   <label class="field"><span>Severidad</span><select id="h-sev">${['baja','media','alta'].map(k=>`<option ${x.sev===k?'selected':''}>${k}</option>`).join('')}</select></label>
+   <label class="chk"><input type="checkbox" id="h-cerrado" ${x.cerrado?'checked':''}> Cerrado</label></div>
+  <div class="bar" style="margin-top:14px"><button class="btn pri" data-act="save-hall" data-id="${id}">Guardar</button><button class="btn" data-close="1">Cerrar</button>${id!=='new'?`<button class="btn sm" data-act="del-hall" data-id="${id}">Eliminar</button>`:''}</div></aside></div>`}
+
+function repData(){
+  const R=S.rep;const idx=TRIMS.indexOf(R.trim);
+  const inScope=r=>R.tipo==='anual'||(R.acum?TRIMS.indexOf(r.trim)<=idx&&r.trim!=='C':r.trim===R.trim);
+  const cOk=r=>!R.cid||R.cid==='all'||r.c.id===R.cid;
+  return rows().filter(r=>inScope(r)&&cOk(r))}
+function vReportes(){
+  if(!companies().length)return emptyBlock();
+  const R=S.rep, list=repData(), s=summarize(list), anual=R.tipo==='anual';
+  const cc=R.cid&&R.cid!=='all'&&D.companies[R.cid]?D.companies[R.cid]:null;
+  const titulo=(anual?`Informe anual de cumplimiento tributario ${S.ej}`:`Avance trimestral ${R.trim} ${S.ej}${R.acum?' (acumulado)':''}`)+(cc?' · '+sig(cc):'');
+  const key=S.ej+'-'+(anual?'anual':R.trim)+(cc?'-'+cc.id:'');const nota=(D.reports[key]||{}).texto||'';
+  let h=`<div class="bar"><label>Tipo <select id="r-tipo"><option value="tri" ${!anual?'selected':''}>Trimestral interno</option><option value="anual" ${anual?'selected':''}>Anual para jefes financieros</option></select></label>
+   <label>Compañía <select id="r-cid">${optC(R.cid||'all')}</select></label>
+   ${anual?'':`<label>Trimestre <select id="r-trim">${['T1','T2','T3','T4'].map(k=>`<option ${R.trim===k?'selected':''}>${k}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" id="r-acum" ${R.acum?'checked':''}> Acumulado desde T1</label>`}
+   <span style="flex:1"></span><button class="btn sm" data-act="copy-rep">Copiar como texto</button></div>`;
+  h+=`<div class="panel rep"><h2 style="font-size:19px;margin:0 0 4px">${titulo}</h2><div class="sub">Generado el ${fmt(today)} · ${s.plan} pruebas en alcance</div>`;
+  h+=`<h2>1. Resumen</h2><div class="kpis"><div class="kpi"><b>${s.cump}</b><span>cumplimiento sobre ${s.eval} pruebas evaluadas</span></div><div class="kpi"><b>${s.ejec}/${s.plan}</b><span>pruebas ejecutadas</span></div><div class="kpi"><b>${s.tarde+s.obs}</b><span>excepciones</span></div><div class="kpi"><b>${s.ven}</b><span>vencidas sin evidencia</span></div></div>`;
+  h+=`<h2>2. Resultado por compañía</h2><div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Planificadas</th><th>Ejecutadas</th><th>Cumple</th><th>Fuera de plazo</th><th>Observado</th><th>Vencidas</th><th>Cumplimiento</th></tr></thead><tbody>`+
+   companies().filter(c=>!cc||c.id===cc.id).map(c=>{const x=summarize(list.filter(r=>r.c.id===c.id));return `<tr><td>${esc(c.nombre)}</td><td class="num">${x.plan}</td><td class="num">${x.ejec}</td><td class="num">${x.ok}</td><td class="num">${x.tarde}</td><td class="num">${x.obs}</td><td class="num">${x.ven}</td><td class="num">${x.cump}</td></tr>`}).join('')+`</tbody></table></div>`;
+  if(anual){h+=`<h2>3. Cumplimiento por obligación</h2><div class="tblwrap"><table><thead><tr><th>Obligación</th><th>Frecuencia</th><th>Evaluadas</th><th>Cumple</th><th>Excepciones</th><th>Cumplimiento</th></tr></thead><tbody>`+
+    OBL.map(o=>{const x=summarize(list.filter(r=>r.o.id===o.id));if(!x.plan)return '';return `<tr><td><span class="mono">${o.id}</span> ${esc(o.n)}</td><td>${FREC[o.frec]}</td><td class="num">${x.eval}</td><td class="num">${x.ok}</td><td class="num">${x.tarde+x.obs}</td><td class="num">${x.cump}</td></tr>`}).join('')+`</tbody></table></div>`}
+  const exc=list.filter(r=>['tarde','obs','vencido'].includes(r.st));
+  h+=`<h2>${anual?4:3}. Excepciones</h2>`+(exc.length?`<div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Obligación</th><th>Período</th><th>Límite</th><th>Presentado</th><th>Resultado</th><th>Observación</th><th>Causa</th><th>Razonabilidad</th></tr></thead><tbody>${exc.map(r=>`<tr><td>${esc(r.c.nombre)}</td><td><span class="mono">${r.o.id}</span> ${esc(r.o.n)}</td><td>${perLabel(r.o,r.p)}</td><td class="num">${fmt(r.limite)}</td><td class="num">${fmt(r.t?.presentado)}</td><td>${pill(r.st)}</td><td>${esc(r.t?.obs||'')}</td><td>${esc(r.t?.causa||'')}</td><td>${esc(({razonable:'Razonable',no_razonable:'No razonable'})[r.t?.razon]||(r.st==='tarde'?'Por evaluar':''))}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub">Sin excepciones en el alcance.</p>`);
+  const pend=list.filter(r=>['pend','porvencer','sinplazo'].includes(r.st));
+  const nas=list.filter(r=>r.st==='na'&&r.t&&r.t.estado==='na');
+  h+=`<h2>${anual?5:4}. Pendientes</h2><p>${pend.length} pruebas sin evidencia o sin plazo definido`+(pend.length?` (${[...new Set(pend.map(r=>r.c.nombre))].map(esc).join(', ')}).`:'.')+`</p>`;
+  if(nas.length)h+=`<p><b>No aplican (${nas.length}):</b> `+nas.map(r=>`${esc(sig(r.c))} · ${r.o.id} ${esc(perLabel(r.o,r.p))} — ${esc(r.t.naMotivo||'no aplica')}`).join('; ')+'.</p>';
+  const hs=Object.values(D.hall).filter(x=>(x.ej==null||x.ej===S.ej)&&(anual||!x.cerrado));
+  h+=`<h2>${anual?6:5}. Hallazgos y recomendaciones</h2>`+(hs.length?`<div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Hallazgo</th><th>Recomendación</th><th>Responsable</th><th>Estado</th></tr></thead><tbody>${hs.map(x=>`<tr><td>${esc(D.companies[x.cid]?.nombre||'')}</td><td>${esc(x.texto)}</td><td>${esc(x.reco||'')}</td><td>${esc(x.resp||'')}</td><td>${x.cerrado?'Cerrado':'Abierto'}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub">Sin hallazgos registrados.</p>`);
+  {const prs=Object.values(D.prorrogas).filter(x=>String(x.ej)===String(S.ej)&&(x.cid==='all'||list.some(r=>r.c.id===x.cid))).sort((a,b)=>(a.nueva||'').localeCompare(b.nueva||''));
+   h+=`<h2>${anual?7:6}. Prórrogas del SRI</h2>`+(prs.length?`<div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Obligación</th><th>Período</th><th>Nueva fecha límite</th><th>Referencia</th><th>Motivo</th></tr></thead><tbody>${prs.map(x=>`<tr><td>${x.cid==='all'?'Todas las compañías':esc(D.companies[x.cid]?sig(D.companies[x.cid]):x.cid)}</td><td>${x.oid==='all'?'Todas las obligaciones':`<span class="mono">${esc(x.oid)}</span> ${esc(OB[x.oid]?OB[x.oid].n:'')}`}</td><td>${x.per?perKeyLabel(x.per):'Todos los períodos del ejercicio'}</td><td class="num">${fmt(x.nueva)}</td><td class="mono">${esc(x.ref||'')}</td><td>${esc(x.motivo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">Sin prórrogas registradas en el alcance.</p>');}
+  h+=`<h2>${anual?8:7}. Conclusión del auditor</h2><textarea id="r-nota" style="min-height:110px" ${S.canWrite?'':'disabled'} placeholder="Escribe la conclusión de este informe.">${esc(nota)}</textarea><div class="bar" style="margin-top:8px"><button class="btn" data-act="save-rep" data-key="${key}" ${S.canWrite?'':'disabled'}>Guardar conclusión</button></div></div>`;
+  return h}
+function repText(){
+  const R=S.rep,list=repData(),s=summarize(list);const L=[`${R.tipo==='anual'?'INFORME ANUAL':'AVANCE TRIMESTRAL '+R.trim} ${S.ej}${R.cid&&R.cid!=='all'&&D.companies[R.cid]?' · '+sig(D.companies[R.cid]):''}`,`Cumplimiento: ${s.cump} sobre ${s.eval} pruebas evaluadas. Ejecutadas ${s.ejec}/${s.plan}. Excepciones: ${s.tarde+s.obs}. Vencidas sin evidencia: ${s.ven}.`,''];
+  for(const c of companies()){const x=summarize(list.filter(r=>r.c.id===c.id));L.push(`- ${c.nombre}: ${x.cump} (${x.ok} cumple, ${x.tarde} fuera de plazo, ${x.obs} observadas, ${x.ven} vencidas)`)}
+  L.push('');for(const r of list.filter(r=>['tarde','obs','vencido'].includes(r.st)))L.push(`* ${r.c.nombre} · ${r.o.id} ${perLabel(r.o,r.p)}: ${ST[r.st]}${r.t?.obs?' — '+r.t.obs:''}`);
+  return L.map(trS).join('\n')}
+
+function perKeyLabel(k){const[y,v]=String(k).split('-');if(/^\d\d$/.test(v))return MES[+v-1]+' '+y;if(/^S\d$/.test(v))return 'Semestre '+v[1]+' '+y;if(/^T\d$/.test(v))return 'Trimestre '+v[1]+' '+y;if(v==='A')return 'Ejercicio '+y;return k}
+function vProrrogas(){
+  const list=Object.values(D.prorrogas).sort((a,b)=>(b.nueva||'').localeCompare(a.nueva||'')),y=S.ej,ro=S.canWrite?'':'disabled';
+  const per=[['','Todos los períodos del ejercicio']].concat(MES.map((m,i)=>[y+'-'+String(i+1).padStart(2,'0'),m+' '+y]),[[y+'-S1','Semestre 1 '+y],[y+'-S2','Semestre 2 '+y],[y+'-A','Ejercicio '+y]],[1,2,3,4].map(q=>[y+'-T'+q,'Trimestre '+q+' '+y]));
+  return `<div class="card" style="margin-bottom:16px"><h3>Prórrogas otorgadas por el SRI</h3><p class="sub">Las prórrogas cambian la fecha límite usada para evaluar el cumplimiento; la fecha original se conserva y se muestra.</p>
+   <div class="grid2" style="margin:10px 0"><label class="field"><span>Compañía</span><select id="pr-cid" ${ro}>${optC('all')}</select></label>
+   <label class="field"><span>Obligación</span><select id="pr-oid" ${ro}><option value="all">Todas las obligaciones</option>${OBL.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.n)}</option>`).join('')}</select></label>
+   <label class="field"><span>Período</span><select id="pr-per" ${ro}>${per.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+   <label class="field"><span>Nueva fecha límite</span><input type="date" id="pr-new" ${ro}></label>
+   <label class="field"><span>Referencia (resolución u oficio)</span><input type="text" id="pr-ref" ${ro}></label>
+   <label class="field"><span>Motivo</span><input type="text" id="pr-mot" ${ro}></label></div>
+   <div class="bar"><button class="btn pri" data-act="add-pro" ${ro}>Agregar prórroga</button></div>
+   ${list.length?`<div class="tblwrap"><table><thead><tr><th>Compañía</th><th>Obligación</th><th>Período</th><th>Nueva fecha límite</th><th>Referencia</th><th>Motivo</th><th></th></tr></thead><tbody>${list.map(x=>`<tr><td>${x.cid==='all'?'Todas las compañías':esc(D.companies[x.cid]?sig(D.companies[x.cid]):x.cid)}</td><td>${x.oid==='all'?'Todas las obligaciones':`<span class="mono">${esc(x.oid)}</span> ${esc(OB[x.oid]?OB[x.oid].n:'')}`}</td><td>${x.per?perKeyLabel(x.per):'Todos los períodos del ejercicio'}</td><td class="num">${fmt(x.nueva)}</td><td class="mono">${esc(x.ref||'')}</td><td>${esc(x.motivo||'')}</td><td><button class="btn sm" data-act="del-pro-id" data-id="${x.id}" ${ro}>Eliminar</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">Aún no hay prórrogas registradas.</p>'}</div>`}
+function vFeriados(){const ro=S.canWrite?'':'disabled',h=holidays(),list=Object.values(h).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  return `<div class="card" style="margin-bottom:16px"><h3>Días no hábiles (fines de semana y feriados)</h3><p class="sub">Todos los plazos usan la misma regla: si la fecha límite cae en sábado, domingo o feriado, pasa al siguiente día hábil. Los fines de semana se aplican siempre; aquí se administran los feriados.</p>
+   <div class="grid2" style="margin:10px 0"><label class="field"><span>Fecha</span><input type="date" id="fe-f" ${ro}></label><label class="field"><span>Nombre</span><input type="text" id="fe-n" ${ro}></label></div>
+   <div class="bar"><button class="btn pri" data-act="add-fer" ${ro}>Agregar feriado</button></div>
+   <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Feriados registrados (${list.length})</summary><div class="tblwrap"><table><thead><tr><th>Fecha</th><th>Nombre</th><th>Estado</th><th></th></tr></thead><tbody>${list.map(x=>`<tr><td class="num">${fmt(x.fecha)}</td><td>${esc(x.nombre)}</td><td>${x.dud?'Por confirmar':(x.base?'Calendario base':'Agregado')}</td><td><button class="btn sm" data-act="del-fer" data-f="${x.fecha}" ${ro}>Quitar</button></td></tr>`).join('')}</tbody></table></div></details></div>`}
+function vCompanias(){
+  let h=vProrrogas()+vFeriados()+`<div class="bar"><button class="btn pri" data-act="new-cia" ${S.canWrite?'':'disabled'}>Agregar compañía</button></div>`;
+  if(!companies().length)h+=emptyBlock();
+  for(const c of companies()){
+    h+=`<div class="panel" data-cia="${c.id}"><div class="grid2">
+     <label class="field"><span>Nombre</span><input type="text" data-f="nombre" value="${esc(c.nombre)}" ${S.canWrite?'':'disabled'}></label>
+     <label class="field"><span>RUC · noveno dígito: ${esc((c.ruc||'')[8]||'—')}</span><input type="text" class="mono" data-f="ruc" value="${esc(c.ruc||'')}" ${S.canWrite?'':'disabled'}></label>
+     <label class="field"><span>Actividad</span><select data-f="actividad" ${S.canWrite?'':'disabled'}>${Object.entries(ACT).map(([k,l])=>`<option value="${k}" ${c.actividad===k?'selected':''}>${l}</option>`).join('')}</select></label>
+     <label class="field"><span>Tipo de contribuyente</span><select data-f="tipo" ${S.canWrite?'':'disabled'}>${[['ordinario','Régimen General'],['especial','Contribuyente especial'],['gran','Gran contribuyente (y especial)']].map(([k,l])=>`<option value="${k}" ${(c.tipo||'ordinario')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+     <label class="field"><span>Día límite mensual (según 9.º dígito del RUC y tipo de contribuyente)</span><input type="text" inputmode="numeric" data-f="dia" value="${c.dia||''}" placeholder="ej. 11" ${S.canWrite?'':'disabled'}></label></div>
+     <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Fechas límite anuales (mes-día)</summary><p class="sub" style="margin:6px 0">Si lo dejas vacío, ADI y REBEFICS usan el calendario por noveno dígito del RUC; las demás obligaciones quedan sin fecha límite. Escribe mes-día, por ejemplo 05-12, para reemplazarlo.</p><div class="apl">${OBL.filter(o=>o.yo!==undefined&&applies(c,o)).map(o=>`<label class="field"><span><span class="mono">${o.id}</span> ${esc(o.n)} · se aplica al año ${S.ej+o.yo}</span><input type="text" class="mono" data-lim="${o.id}" value="${esc((c.lim||{})[o.id]||'')}" placeholder="${esc(calDef(c,o)||'MM-DD')}" ${S.canWrite?'':'disabled'}></label>`).join('')}</div></details>
+     <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Obligaciones que aplican (${OBL.filter(o=>applies(c,o)).length} de ${OBL.length})</summary><div class="apl">${OBL.map(o=>`<label class="chk"><input type="checkbox" data-apl="${o.id}" ${applies(c,o)?'checked':''} ${S.canWrite?'':'disabled'}> <span class="mono">${o.id.slice(3)}</span> ${esc(o.n)}</label>`).join('')}</div></details></div>`}
+  h+=`<div class="note">FIN.16 y FIN.18 quedan «Pendientes» hasta que la app esté finalizada: no se evalúan ni entran en la cola de revisión.</div>`;
+  h+=`<div class="note">FIN.08, FIN.09 y FIN.17 no están disponibles para evaluación por ahora y no aparecen en el programa, los resultados ni los informes hasta que la app esté lista.</div>`;
+  h+=`<div class="note">Los plazos mensuales se calculan con el día límite de cada compañía; si cae en un día no hábil (fin de semana o feriado) pasa al siguiente día hábil. Las obligaciones anuales y semestrales toman su fecha del registro de cada prueba. El ATS vence un mes después del vencimiento del IVA del mismo período.</div>`;
+  return h}
+
+// ---------- Eventos ----------
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  const lg=t.closest('[data-lang]');if(lg){S.lang=lg.dataset.lang;save();return render()}
+  const tab=t.closest('[data-view]');if(tab){S.view=tab.dataset.view;S.drawer=null;S.focus=null;if(S.view==='trabajo'&&S.work==='cargar'&&S.load.step==='done')resetLoad();save();return render()}
+  const sb=t.closest('[data-sub]');if(sb){S.sub=sb.dataset.sub;return render()}
+  const op=t.closest('[data-open]');if(op){S.view='trabajo';S.work='revisar';S.cid='all';S.focus=op.dataset.open;return render()}
+  const wk=t.closest('[data-work]');if(wk){S.work=wk.dataset.work;S.focus=null;if(S.work==='cargar'&&S.load.step==='done')resetLoad();return render()}
+  const pk=t.closest('[data-pick]');if(pk){const[c,f]=pk.dataset.pick.split('|');S.sel=[c];if(f)S.fam=f;S.view='procesos';save();return render()}
+  const sc=t.closest('[data-selc]');if(sc){const id=sc.dataset.selc,i=S.sel.indexOf(id);if(i>=0){if(S.sel.length>1)S.sel.splice(i,1)}else S.sel.push(id);return render()}
+  const fm=t.closest('[data-fam]');if(fm){S.fam=fm.dataset.fam;return render()}
+  const ex=t.closest('[data-exp]');if(ex){S.exp[ex.dataset.exp]=!S.exp[ex.dataset.exp];return render()}
+  if(t.classList.contains('drawer-bg')||t.closest('button[data-close]')){S.drawer=null;return render()}
+  const go=t.closest('[data-go]');if(go){const[c,o]=go.dataset.go.split('|');S.cid=c;S.oid=o;S.view='informes';S.sub='revisiones';return render()}
+  const evo=t.closest('[data-ev]');if(evo){S.evm=evo.dataset.ev;S.evbig=null;return render()}
+  if(S.evm){
+    if(t.closest('[data-evdel]')){await evDel(+t.closest('[data-evdel]').dataset.evdel);return}
+    const eb=t.closest('[data-evbig]');if(eb){const i=+eb.dataset.evbig;S.evbig=S.evbig===i?null:i;return render()}
+    if(t.closest('[data-act="ev-pick"]')){const f=$('#ev-file');if(f)f.click();return}
+    if(t.dataset&&t.dataset.evclose||t.closest('button[data-evclose]')){S.evm=null;S.evbig=null;return render()}}
+  const ed=t.closest('[data-edit]');if(ed){S.drawer=ed.dataset.edit;return render()}
+  const hl=t.closest('[data-hall]');if(hl){S.drawer='hall:'+hl.dataset.hall;return render()}
+  const a=t.closest('[data-act]');
+  if(t.closest('[data-accept]'))return accept(t.closest('[data-accept]').dataset.accept);
+  if(t.closest('[data-discard]')){await del('staging',t.closest('[data-discard]').dataset.discard);return toast('Descartado')}
+  if(!a)return;
+  const act=a.dataset.act;
+  if(await newActs(act,a))return;
+  if(act==='save-test')return saveTest();
+  if(act==='reset-test'){await del('tests',S.drawer);S.drawer=null;D._v++;render();return toast('Registro borrado')}
+  if(act==='new-hall'){S.drawer='hall:new';return render()}
+  if(act==='save-hall'){const id=a.dataset.id==='new'?'h'+Date.now().toString(36):a.dataset.id;
+    const ok=await put('hallazgos',id,{cid:$('#h-cid').value,oid:$('#h-oid').value,texto:$('#h-texto').value.trim(),reco:$('#h-reco').value.trim(),resp:$('#h-resp').value.trim(),sev:$('#h-sev').value,cerrado:$('#h-cerrado').checked,ej:S.ej});
+    if(ok){S.drawer=null;render();toast('Hallazgo guardado')}return}
+  if(act==='del-hall'){await del('hallazgos',a.dataset.id);S.drawer=null;render();return}
+  if(act==='import')return importJson();
+  if(act==='accept-all')return acceptAll();
+  if(act==='b-import')return importBase();
+  if(act==='to-staging')return toStaging();
+  if(act==='save-rep'){const ok=await put('reports',a.dataset.key,{texto:$('#r-nota').value});if(ok)toast('Conclusión guardada');return}
+  if(act==='copy-rep'){const tx=repText();try{await navigator.clipboard.writeText(tx);toast('Copiado')}catch(err){const ta=document.createElement('textarea');ta.value=tx;document.body.append(ta);ta.select();try{document.execCommand('copy');toast('Copiado')}catch(x){toast('No se pudo copiar')}ta.remove()}return}
+  if(act==='csv')return exportCsv();
+  if(act==='new-cia'){const n='Nueva compañía '+(companies().length+1);const id=slug(n)+'-'+Date.now().toString(36).slice(-3);
+    const ok=await put('companies',id,{nombre:n,ruc:'',actividad:'mineria',dia:null,apl:{},orden:companies().length+1});if(ok)toast('Compañía agregada');return}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target,id=t.id;
+  if(id==='ev-file'){const fs=[...t.files];t.value='';await evAdd(fs);return}
+  if(t.dataset&&t.dataset.ack!==undefined){S.load.ack=t.checked;return render()}
+  if(t.dataset&&t.dataset.inc!==undefined){S.load.skip[t.dataset.inc]=!t.checked;return render()}
+  if(id==='l-cid'){S.load.cid=t.value;return}
+  if(id==='f-cat'){S.dcat=t.value;return render()} if(id==='f-trim'){S.trim=t.value;return render()} if(id==='f-cid'){S.cid=t.value;return render()} if(id==='f-oid'){S.oid=t.value;return render()} if(id==='f-res'){S.res=t.value;return render()}
+  if(id==='r-cid'){S.rep.cid=t.value;return render()} if(id==='r-tipo'){S.rep.tipo=t.value;return render()} if(id==='r-trim'){S.rep.trim=t.value;return render()} if(id==='r-acum'){S.rep.acum=t.checked;return render()}
+  const box=t.closest('[data-cia]');
+  if(box){const c=D.companies[box.dataset.cia];if(!c)return;const n={...c};delete n.id;
+    if(t.dataset.f){let v=t.value.trim();if(t.dataset.f==='dia'){v=parseInt(v,10);if(!(v>=1&&v<=31))v=null}n[t.dataset.f]=v}
+    if(t.dataset.apl){n.apl={...(c.apl||{}),[t.dataset.apl]:t.checked}}
+    if(t.dataset.lim){const v=t.value.trim(),l={...(c.lim||{})};if(v&&!/^\d{1,2}-\d{1,2}$/.test(v)){toast('Usa el formato MM-DD, por ejemplo 05-12');return}if(v)l[t.dataset.lim]=v;else delete l[t.dataset.lim];n.lim=l}
+    const ok=await put('companies',c.id,n);if(ok)toast('Guardado')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='l-raw')S.load.raw=e.target.value;if(e.target.id==='f-q'){S.q=e.target.value;clearTimeout(input.t);input.t=setTimeout(()=>{render();const q=$('#f-q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
+const input={};
+
+async function saveTest(){
+  const r=rows().find(x=>x.id===S.drawer);if(!r)return;
+  const v=k=>$('#e-'+k).value.trim();
+  const rec={cid:r.c.id,oid:r.o.id,per:r.p,ej:S.ej,presentado:v('presentado')||null,sustitutiva:v('sustitutiva')||null,comprobante:v('comprobante')||null,limite:v('limite')||null,
+    evidencia:v('evidencia')||null,res:v('res')||null,estado:($('#e-na')&&$('#e-na').checked)?'na':((v('estado')==='na'?'pendiente':v('estado'))||'pendiente'),naMotivo:($('#e-na')&&$('#e-na').checked)?v('namot'):null,trim:v('trim')||null,obs:v('obs')||null,causa:v('causa')||null,razon:v('razon')||null};
+  Object.keys(rec).forEach(k=>rec[k]===null&&delete rec[k]);
+  const ok=await put('tests',r.id,rec);if(ok){S.drawer=null;render();toast('Prueba guardada')}}
+
+async function accept(id){
+  const s=D.staging[id];if(!s)return;const per=s.per;const tid=s.cid+'__'+s.oid+'__'+per;const prev=D.tests[tid]||{};
+  const rec={...prev,cid:s.cid,oid:s.oid,per,ej:+per.slice(0,4),presentado:s.presentado||prev.presentado||null,limite:s.limite||prev.limite||null,sustitutiva:s.sustitutiva||prev.sustitutiva||null,comprobante:s.comprobante||prev.comprobante||null,
+    evidencia:s.evidencia||prev.evidencia||null,obs:prev.obs||s.obs||null,estado:prev.estado==='concluido'?'concluido':'en_revision'};delete rec.id;delete rec.por;delete rec.ts;
+  Object.keys(rec).forEach(k=>rec[k]===null&&delete rec[k]);
+  if(await put('tests',tid,rec)){await del('staging',id);toast('Aceptado: queda «En revisión»')}}
+
+async function importJson(){
+  const raw=$('#imp').value;if(!/^\s*[\[{]/.test(raw))return importRaw(raw);
+  let arr;try{arr=JSON.parse(raw)}catch(e){return toast('El texto no es un JSON válido')}
+  if(!Array.isArray(arr))arr=[arr];let n=0,bad=0;
+  for(const x of arr){
+    const c=companies().find(c=>c.id===x.cid||(x.ruc&&c.ruc&&c.ruc===String(x.ruc)));const o=OB[x.oblig||x.oid];
+    if(!c||!o||!x.periodo&&!x.per){bad++;continue}
+    const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    if(await put('staging',id,{cid:c.id,oid:o.id,per:x.periodo||x.per,presentado:x.presentado||null,sustitutiva:x.sustitutiva||null,limite:x.vencimiento||x.limite||null,comprobante:x.comprobante||null,evidencia:x.evidencia||null,fuente:x.fuente||'SRI'}))n++}
+  $('#imp').value='';toast(n+' importadas'+(bad?` · ${bad} sin compañía u obligación reconocida`:''))}
+
+async function exportCsv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const zh=S.lang==='zh',head=zh?['公司','义务','期间','季度','截止日期','提交日期','更正申报日期','凭证号','结果','处理状态','证据','备注']:['compania','obligacion','periodo','trimestre','fecha_limite','presentado','sustitutiva','comprobante','resultado','flujo','evidencia','observacion'],FL={pendiente:'待处理',en_revision:'复核中',concluido:'已完成',na:'不适用'};
+  const lines=[head.join(',')].concat(filtered().map(r=>[r.c.nombre,r.o.id,r.p,r.trim,r.limite,r.t?.presentado,r.t?.sustitutiva,r.t?.comprobante,trS(ST[r.st]),zh?FL[r.t?.estado||'pendiente']:(r.t?.estado||'pendiente'),r.t?.evidencia,r.t?.obs].map(q).join(',')));
+  if(!dl)return toast('La descarga no está disponible en esta vista');
+  try{await dl.save({filename:`${S.lang==='zh'?'测试':'pruebas'}-${S.ej}.csv`,data:'﻿'+lines.join('\n')})}catch(e){if(e&&e.code!=='declined')toast('No se pudo exportar')}}
+
+// ---------- FIN.16 y Base SRI ----------
+function fin16Block(r){
+  const k=r.p.split('-')[1],y=+r.p.slice(0,4),qi=+k.slice(1);
+  const tard=rows().filter(x=>x.c.id===r.c.id&&x.st==='tarde'&&(x.trim===k||(k==='T4'&&x.trim==='C')));
+  const ini=iso(new Date(y,(qi-1)*3,1)),fin=iso(new Date(y,qi*3,0));
+  const mul=Object.values(D.decl).filter(d=>d.cid===r.c.id&&d.cat==='MULTA'&&d.fd>=ini&&d.fd<=fin);
+  const raz={razonable:'razonable',no_razonable:'no razonable'};
+  let h='<b>Presentaciones tardías del trimestre</b>';
+  h+=tard.length?'<ul>'+tard.map(x=>`<li><span class="mono">${x.o.id}</span> ${esc(x.o.n)} · ${perLabel(x.o,x.p)}: límite ${fmt(x.limite)}, presentado ${fmt(x.t?.presentado)}. Causa: ${esc(x.t?.causa||'sin registrar')}. Razonabilidad: ${raz[x.t?.razon]||'por evaluar'}.</li>`).join('')+'</ul>':'<p>Ninguna registrada.</p>';
+  h+='<b>Multas y sanciones registradas en el SRI</b>';
+  h+=mul.length?'<ul>'+mul.map(d=>`<li>${fmt(d.fd)} · ${esc(d.to)} · comprobante <span class="mono">${esc(d.serie)}</span> · ${esc(d.pago||'')}</li>`).join('')+'</ul>':'<p>Ninguna en el trimestre.</p>';
+  h+='<p>Registra la causa y la razonabilidad en cada prueba tardía; aquí solo se listan.</p>';
+  return '<div class="note" style="background:var(--infobg);color:var(--info)">'+h+'</div>'}
+
+const MESN=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const norm=x=>String(x||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+function catOf(to){const t=norm(to);
+  if(t.includes('INFORMATIVA DE TRANSACCIONES EXENTAS'))return 'SD';
+  if(t.includes('MULTA'))return 'MULTA';
+  if(t.includes('AUTORRETENCION'))return 'FIN07';
+  if(t.includes('DECLARACION DE IVA'))return 'FIN02';
+  if(t.includes('RETENCIONES EN LA FUENTE'))return 'FIN06';
+  if(t.includes('SALIDA DE DIVISAS')&&t.includes('EXPORTACIONES'))return 'FIN26';
+  if(t.includes('SALIDA DE DIVISAS'))return 'FIN05';
+  if(t.includes('RENTA SOCIEDADES'))return 'FIN01';
+  if(t.includes('REGALIAS'))return 'FIN12';
+  if(t.includes('PATENTES DE CONSERVACION MINERA'))return 'FIN22';
+  if(t.includes('UTILIDADES DE LAS ACTIVIDADES MINERAS'))return 'FIN23';
+  if(t.includes('FORMULARIO INFORMATIVO DE ACTIVIDADES MINERAS'))return 'FIN24';
+  if(t.includes('CONTRIBUCION TEMPORAL DE SEGURIDAD'))return 'FIN25';
+  if(t.includes('UTILIDADES NO DISTRIBUIDAS'))return 'FIN20';
+  return ''}
+function pkOf(pf){
+  const t=norm(pf).replace(/[\/\-.,]/g,' ').replace(/\bDEL?\b/g,' ').replace(/\s+/g,' ').trim();
+  let m=t.match(/(PRIMER|1ER|1RO|1)\s*SEMESTRE\s*(\d{4})/)||t.match(/SEMESTRE\s*1\s*(\d{4})/);if(m)return m[m.length-1]+'-S1';
+  m=t.match(/(SEGUNDO|2DO|2)\s*SEMESTRE\s*(\d{4})/)||t.match(/SEMESTRE\s*2\s*(\d{4})/);if(m)return m[m.length-1]+'-S2';
+  m=t.match(/^(?:ANO|ANUAL|EJERCICIO|PERIODO ANUAL)\s*(\d{4})$/)||t.match(/^(\d{4})$/);if(m)return m[1]+'-A';
+  m=t.match(/^([A-Z]+)\s*(\d{4})$/);if(m&&m[1].length>=3){const i=MESN.findIndex(n=>n===m[1]||n.startsWith(m[1].slice(0,3)));if(i>=0)return m[2]+'-'+String(i+1).padStart(2,'0')}
+  return ''}
+function nd(x){x=String(x||'').trim();
+  let m=x.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=x.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return ''}
+const NK=x=>norm(x).replace(/[^A-Z0-9]/g,'');
+const ALIAS={form:['FORMULARIO','FORM'],to:['TIPODEOBLIGACION','TIPOOBLIGACION','OBLIGACION'],pf:['PERIODOFISCAL','PERIODO'],tp:['TIPO','TIPODEDECLARACION'],serie:['NODESERIE','NOSERIE','SERIE','NUMERODESERIE','COMPROBANTE'],fd:['FECHADEDECLARACION','FECHADECLARACION','FECHADEPRESENTACION'],fv:['FECHADEVENCIMIENTO','FECHAVENCIMIENTO','VENCIMIENTO'],pago:['ESTADODEPAGO','ESTADOPAGO'],estado:['ESTADODEDECLARACION','ESTADODECLARACION','ESTADO'],
+  anexo:['ANEXO','TIPODEANEXO'],ruc:['INFORMANTE','RUC'],anio:['ANIO','ANO'],fh:['FECHACARGA','FECHADECARGA']};
+function mapCols(cells,keys){const m={};cells.forEach((c,i)=>{const n=NK(c);keys.forEach(k=>{if(m[k]===undefined&&ALIAS[k].includes(n))m[k]=i})});return m}
+function bodyLines(txt){return String(txt||'').replace(/^﻿/,'').split(/\r?\n/).map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()&&!/^\s*#/.test(l))}
+function splitBy(l,d){return d==='2sp'?l.split(/\s{2,}/):l.split(d)}
+function detectDelim(l,min){for(const d of ['\t','|',';','2sp',',']){if(splitBy(l,d).length>=min)return d}return '\t'}
+function parseTsv(txt){
+  const L=bodyLines(txt);if(!L.length)return[];
+  const d=detectDelim(L[0],7);let idx={form:0,to:1,pf:2,tp:3,serie:4,fd:5,fv:6,pago:7,estado:8};
+  if(/formulario|obligaci|serie/i.test(L[0])){const m=mapCols(splitBy(L[0],d),['form','to','pf','tp','serie','fd','fv','pago','estado']);if(m.to!==undefined&&m.serie!==undefined){idx={form:m.form,to:m.to,pf:m.pf,tp:m.tp,serie:m.serie,fd:m.fd,fv:m.fv,pago:m.pago,estado:m.estado};L.shift()}}
+  return L.map(l=>{const c=splitBy(l,d).map(x=>x.trim()),o={};for(const k in idx)o[k]=idx[k]===undefined?'':(c[idx[k]]||'');return o}).filter(o=>o.serie&&o.to&&!/obligaci/i.test(o.to))}
+function declDoc(cid,r){return{cid,ej:+((r.pf.match(/(\d{4})\s*$/)||[])[1]||0),form:r.form,to:r.to,pf:r.pf,pk:pkOf(r.pf),tp:/sustit/i.test(r.tp)?'Sustitutiva':'Original',serie:r.serie,fd:nd(r.fd),fv:nd(r.fv),pago:r.pago,estado:r.estado,cat:catOf(r.to)}}
+function isAnexo(txt){const f=bodyLines(txt)[0]||'';return /anexo/i.test(f)&&/informante/i.test(f)}
+function catAnexo(a){const t=norm(a);if(t==='ATS')return 'FIN03';if(t==='ADI')return 'FIN04';if(t==='APS'||t==='REBEFICS'||t.includes('ACCIONISTAS'))return 'FIN10';return ''}
+function parseAnexos(txt){
+  const L=bodyLines(txt);if(!L.length)return[];const d=detectDelim(L[0],7);
+  const m=mapCols(splitBy(L[0],d),['anexo','ruc','anio','pf','serie','estado','fh']);L.shift();
+  const ix={anexo:m.anexo??0,ruc:m.ruc??1,anio:m.anio??2,pf:m.pf??3,serie:m.serie??4,estado:m.estado??5,fh:m.fh??6};
+  return L.map(l=>{const c=splitBy(l,d).map(x=>x.trim());return{anexo:c[ix.anexo]||'',ruc:c[ix.ruc]||'',anio:c[ix.anio]||'',pf:c[ix.pf]||'',serie:c[ix.serie]||'',estado:c[ix.estado]||'',fh:c[ix.fh]||''}}).filter(o=>o.serie&&o.anexo)}
+function anexoDocs(cid,A){
+  const by={};A.forEach(r=>{const k=r.anexo+'|'+r.pf;(by[k]=by[k]||[]).push(r)});const out=[];
+  Object.values(by).forEach(g=>{g.sort((x,y)=>x.fh.localeCompare(y.fh));
+    g.forEach((r,i)=>out.push({cid,anx:1,ej:+r.anio||+((r.pf.match(/(\d{4})\s*$/)||[])[1]||0),form:r.anexo,to:r.anexo,pf:r.pf,pk:pkOf(r.pf),tp:i===0?'Original':'Sustitutiva',serie:r.serie,fd:nd(r.fh),fh:r.fh,fv:'',pago:'',estado:r.estado,cat:catAnexo(r.anexo)}))});
+  return out}
+const did=d=>d.cid+'__'+(d.anx?'ANX':'')+d.serie;
+function isUnified(txt){const L=bodyLines(txt);if(!L.length)return false;return NK(splitBy(L[0],detectDelim(L[0],8))[0]||'')==='TABLA'}
+function parseUnified(txt){
+  const L=bodyLines(txt),d=detectDelim(L[0],8),hc=splitBy(L[0],d);L.shift();
+  const m=mapCols(hc,['form','to','pf','tp','serie','fd','fv','pago','estado']),ti=hc.findIndex(c=>NK(c)==='TABLA'),decl=[],anx=[];
+  L.forEach(l=>{const c=splitBy(l,d).map(x=>x.trim()),g=k=>m[k]===undefined?'':(c[m[k]]||''),t=NK(c[ti]||'');
+    const r={form:g('form'),to:g('to'),pf:g('pf'),tp:g('tp'),serie:g('serie'),fd:g('fd'),fv:g('fv'),pago:g('pago'),estado:g('estado')};
+    if(!r.serie||!r.to)return;
+    if(t.startsWith('ANEX')){const tm=(r.fd.match(/\d{1,2}:\d{2}(:\d{2})?/)||[''])[0];anx.push({anexo:r.to,ruc:'',anio:(r.pf.match(/(\d{4})\s*$/)||[])[1]||'',pf:r.pf,serie:r.serie,estado:r.estado,fh:nd(r.fd)+(tm?' '+tm:'')})}
+    else decl.push(r)});
+  return{decl,anx}}
+function mergeBlocks(raw){
+  const parts=String(raw).split(/^\s*(?=#SRI\b)/im).filter(x=>x.trim());
+  const H=[],decl=[],anx=[];
+  for(const part of parts){const sp=splitHeader(part);if(!sp.hdr)return{error:'Uno de los bloques pegados no trae su encabezado #SRI.'};H.push(sp.hdr);const b=sp.body;
+    const tm=x=>{const t=(String(x).match(/\d{1,2}:\d{2}(:\d{2})?/)||[''])[0];return nd(x)+(t?' '+t:'')};
+    if(isUnified(b)){const u=parseUnified(b);decl.push(...u.decl);anx.push(...u.anx)}
+    else if(isAnexo(b)){const rows=parseAnexos(b);const bad=rows.find(r=>r.ruc&&sp.hdr.ruc&&r.ruc.replace(/\D/g,'')!==sp.hdr.ruc);if(bad)return{error:'Un anexo tiene el RUC '+bad.ruc+' y el encabezado dice '+sp.hdr.ruc+'.'};rows.forEach(r=>anx.push({anexo:r.anexo,ruc:'',anio:r.anio,pf:r.pf,serie:r.serie,estado:r.estado,fh:tm(r.fh)}))}
+    else parseTsv(b).forEach(r=>decl.push(r))}
+  const rucs=[...new Set(H.map(h=>h.ruc).filter(Boolean))],anios=[...new Set(H.map(h=>h.anio).filter(Boolean))];
+  if(rucs.length>1)return{error:'Los bloques pegados son de RUC distintos ('+rucs.join(' y ')+'). Pega solo los de una compañía.'};
+  if(anios.length>1)return{error:'Los bloques pegados son de años distintos ('+anios.join(' y ')+'). Pega solo los de un año.'};
+  const h0=H[0];
+  const text='#SRI RUC='+(h0.ruc||'')+'; COMPANIA='+(h0.comp||'')+'; ANIO='+(h0.anio||'')+'; TABLA=UNIFICADA; REGISTROS_DECLARACIONES='+decl.length+'; REGISTROS_ANEXOS='+anx.length+'\n'
+    +'tabla\tformulario\ttipo_obligacion\tperiodo_fiscal\ttipo\tserie\tfecha_declaracion\tfecha_vencimiento\testado_pago\testado_declaracion\n'
+    +decl.map(r=>['DECLARACION',r.form,r.to,r.pf,r.tp,r.serie,r.fd,r.fv,r.pago,r.estado].join('\t')).concat(anx.map(a=>['ANEXO','',a.anexo,a.pf,'',a.serie,a.fh,'','',a.estado].join('\t'))).join('\n');
+  const expD=H.reduce((n,h)=>n+(+(h.regD||(h.tabla&&h.tabla.startsWith('DECLARACION')?h.registros:'')||0)),0),expA=H.reduce((n,h)=>n+(+(h.regA||(h.tabla&&h.tabla.startsWith('ANEXO')?h.registros:'')||0)),0);
+  return{text,note:'Se pegaron '+parts.length+' bloques y se juntaron en una sola tabla.',expD,expA,nd:decl.length,na:anx.length}}
+function docsFromText(cid,txt){txt=splitHeader(txt).body;
+  if(isUnified(txt)){const u=parseUnified(txt);return[...u.decl.map(r=>declDoc(cid,r)),...anexoDocs(cid,u.anx)]}
+  return isAnexo(txt)?anexoDocs(cid,parseAnexos(txt)):parseTsv(txt).map(r=>declDoc(cid,r))}
+function diagText(raw){const L=bodyLines(splitHeader(raw).body);return L.length?L.length+' líneas con contenido. Separador detectado: '+({'\t':'tabulación','|':'barra vertical',';':'punto y coma','2sp':'espacios','\,':'coma',',':'coma'}[detectDelim(L[0],7)]||'?')+'. Primera línea:\n'+L[0].slice(0,200)+(L[1]?'\nSegunda línea:\n'+L[1].slice(0,200):''):'El texto está vacío.'}
+async function importBase(){
+  if(S.cid==='all')return toast('Elige primero una compañía en el filtro');
+  const docs=docsFromText(S.cid,$('#bimp').value);if(!docs.length)return toast('No encontré filas. Pega la tabla con las columnas separadas por tabulación.');
+  let n=0;for(const d of docs){if(!(await put('decl',did(d),d)))break;n++;if(n%25===0)toast(n+' de '+docs.length+' guardadas…')}
+  toast(n+' registros guardados en la base')}
+async function stageDocs(cid,docs){
+  const G={};docs.filter(d=>/^FIN\d\d$/.test(d.cat)&&d.pk).forEach(d=>{const k=d.cat+'|'+d.pk;(G[k]=G[k]||[]).push(d)});
+  let n=0;
+  for(const [k,g] of Object.entries(G)){const[cat,pk]=k.split('|');
+    const orig=g.filter(d=>d.tp==='Original').sort((a,b)=>a.fd.localeCompare(b.fd)),sus=g.filter(d=>d.tp!=='Original').sort((a,b)=>a.fd.localeCompare(b.fd));
+    if(!orig.length)continue;const last=orig[orig.length-1];
+    if(await put('staging','b_'+cid+'_'+cat+'_'+pk,{cid,oid:cat,per:pk,presentado:last.fd||null,sustitutiva:sus.length?sus[sus.length-1].fd:null,limite:last.fv||null,comprobante:orig.map(d=>d.serie).join(', '),evidencia:'',fuente:'SRI en Línea',obs:sus.length?(last.anx?'Observación (no es incumplimiento): '+sus.length+' carga(s) posterior(es) a la original, la última el '+sus[sus.length-1].fd+'. Secuenciales: '+sus.map(d=>d.serie).join(', ')+'.':sus.length+' sustitutiva(s): '+sus.map(d=>d.serie).join(', ')):''}))n++}
+  return n}
+async function toStaging(){
+  if(S.cid==='all')return toast('Elige primero una compañía en el filtro');
+  const n=await stageDocs(S.cid,Object.values(D.decl).filter(d=>d.cid===S.cid&&d.ej===S.ej));
+  toast(n+' pruebas enviadas a «Por validar»')}
+async function importRaw(txt){
+  const cid=($('#v-cid')||{}).value;if(!cid||!D.companies[cid])return toast('Elige la compañía de la tabla');
+  const docs=docsFromText(cid,txt);if(!docs.length)return toast('No encontré filas. Pega la tabla con las columnas separadas por tabulación.');
+  let n=0;for(const d of docs){if(!(await put('decl',did(d),d)))return;n++;if(n%25===0)toast(n+' de '+docs.length+' guardadas…')}
+  const k=await stageDocs(cid,docs),sd=docs.filter(d=>d.cat==='SD').length,mu=docs.filter(d=>d.cat==='MULTA').length,sin=docs.filter(d=>!d.cat).length;
+  $('#imp').value='';
+  toast(n+' registros leídos · '+k+' pruebas en «Por validar» · '+sd+' informativas ISD · '+mu+' multa(s) · '+sin+' sin clasificar')}
+async function acceptAll(){let n=0;for(const s of Object.values(D.staging)){if(D.companies[s.cid]&&OB[s.oid]){await accept(s.id);n++}}toast(n+' aceptadas')}
+
+function vBase(){
+  if(!companies().length)return emptyBlock();
+  const all=Object.values(D.decl).filter(d=>(S.cid==='all'||d.cid===S.cid)&&d.ej===S.ej);
+  const cats={};all.forEach(d=>{const k=d.cat||'SIN';cats[k]=(cats[k]||0)+1});
+  const list=all.filter(d=>S.dcat==='all'||(S.dcat==='SIN'?!d.cat:d.cat===S.dcat)).sort((a,b)=>(a.fd||'').localeCompare(b.fd||''));
+  const lbl=k=>k==='SD'?'Informativas ISD':k==='MULTA'?'Multas':k==='SIN'?'Sin clasificar':k+' '+(OB[k]?.n||'');
+  let h=`<div class="panel"><h3>Base de declaraciones del SRI</h3>
+   <p class="sub">Registro de lo que muestra el SRI: «Consulta de declaraciones» y la consulta de anexos (ATS, etc.). Es una base estadística de solo lectura: las informativas del ISD no tienen fecha de cumplimiento y no se evalúan. Para agregar datos usa «Trabajo» → «Cargar datos».</p>
+   <div class="bar"><label>Compañía <select id="f-cid">${optC(S.cid)}</select></label><label>Clasificación <select id="f-cat"><option value="all">Todas (${all.length})</option>${Object.keys(cats).sort().map(k=>`<option value="${k}" ${S.dcat===k?'selected':''}>${esc(lbl(k))} (${cats[k]})</option>`).join('')}</select></label></div></div>`;
+  h+=`<div class="panel" style="padding:0"><div class="tblwrap"><table><thead><tr><th>Form.</th><th>Obligación (SRI)</th><th>Período</th><th>Tipo</th><th>Serie</th><th>Declarado</th><th>Vencimiento</th><th>Pago</th><th>Clasif.</th></tr></thead><tbody>`;
+  for(const d of list.slice(0,300)){const tarde=d.tp==='Original'&&d.cat&&d.cat!=='SD'&&d.fv&&d.fd>d.fv;
+    h+=`<tr><td class="mono">${esc(d.form)}</td><td>${esc(d.to)}</td><td>${esc(d.pf)}</td><td>${esc(d.tp)}</td><td class="mono">${esc(d.serie)}</td><td class="num">${fmt(d.fd)}${d.fh?` <span class="sub">${esc(d.fh.slice(11,16))}</span>`:''}</td><td class="num">${d.cat==='SD'||d.anx?'<span class="sub">sin plazo</span>':fmt(d.fv)}${tarde?' <span class="pill s-tarde">tardía</span>':''}</td><td>${esc(d.pago||'')}</td><td>${d.cat?`<span class="mono">${esc(d.cat)}</span>`:'<span class="pill s-obs">sin clasificar</span>'}</td></tr>`}
+  if(!list.length)h+=`<tr><td colspan="9" class="empty">Sin declaraciones para este filtro y ejercicio ${S.ej}.</td></tr>`;
+  h+=`</tbody></table></div></div>`;
+  if(list.length>300)h+=`<p class="sub">Se muestran las primeras 300 de ${list.length}.</p>`;
+  return h}
+
+// ---------- Idioma (español / 中文) ----------
+const ZH=/*ZH_DICT*/{"Declaración Impuesto a la Renta": "所得税申报", "Declaración de IVA": "增值税申报（IVA）", "Anexo Transaccional Simplificado (ATS)": "简化交易附表（ATS）", "Anexo de Dividendos (ADI)": "股息附表（ADI）", "ISD (solo por requerimiento presuntivo)": "外汇流出税（ISD，仅在税务机关推定要求时申报）", "Retenciones en la fuente de IR": "所得税预提（源泉扣缴）", "Autorretención de IR (solo grandes contribuyentes)": "所得税自行预提（仅限大型纳税人）", "Entrega de información a la Administración": "向税务机关提供信息", "Emisión de comprobantes de venta (muestra)": "销售凭证开具（抽样）", "Anexo de accionistas, socios y administradores (REBEFICS)": "股东、合伙人及管理人员附表（REBEFICS）", "Partes relacionadas y precios de transferencia": "关联方与转让定价", "Pago de regalías mineras": "矿业权益金缴纳", "Patentes municipales": "市政营业执照税（专利税）", "{} por mil sobre activos totales": "总资产千分之{1}税", "Impuesto a predios urbanos y rurales": "城乡不动产税", "Defraudación tributaria": "税务欺诈（逃税）", "CEM: póliza de seguros": "CEM：保险单", "SCVS: reporte de estados financieros": "SCVS：财务报表报送", "Pago a cuenta sobre utilidades no distribuidas": "未分配利润预缴", "Patentes de conservación minera": "矿业保有费（专利）", "Utilidades de las actividades mineras": "矿业活动利润分成", "Formulario informativo de actividades mineras": "矿业活动信息表", "Contribución temporal de seguridad (CTS)": "临时安全捐（CTS）", "ISD de exportaciones": "出口外汇流出税（ISD）", "Control de Cumplimiento Tributario": "税务合规管理", "Cargando datos compartidos…": "正在加载共享数据…", "Ejercicio": "会计年度", "Idioma": "语言", "Resumen": "总览", "Procesos": "流程", "Informes": "报告", "Trabajo": "工作台", "Ajustes": "设置", "Cargar datos": "导入数据", "Revisar pendientes": "处理待办", "Revisar pendientes ({})": "处理待办（{1}）", "{} compañías": "{1}家公司", "solo lectura": "只读", "ejercicio {}": "{1}年度", "Resumen de la auditoría {}": "{1}年度审计总览", "{} revisiones en el año": "全年共{1}项复核", "{} revisiones en cierre": "收尾期共{1}项复核", "{} revisiones en {}": "{2}共{1}项复核", "Período": "期间", "Todos los trimestres": "全部季度", "{} (ene–mar)": "{1}（1–3月）", "{} (abr–jun)": "{1}（4–6月）", "{} (jul–sep)": "{1}（7–9月）", "{} (oct–dic)": "{1}（10–12月）", "Cierre": "收尾", "Cierre {}": "{1}年收尾", "Ene–Mar": "1–3月", "Abr–Jun": "4–6月", "Jul–Sep": "7–9月", "Oct–Dic": "10–12月", "Cumplimiento por compañía": "各公司合规情况", "Avance por trimestre (todo el año)": "各季度进度（全年）", "Cumplimiento global": "整体合规情况", "Requiere atención": "需要关注", "cumplen": "合规", "Cumple": "合规", "Tardía u observada": "迟报或有异议", "Vencida sin datos": "已到期且无数据", "Por hacer": "待办", "Cumple: {}": "合规：{1}", "Cumple: {} de {}": "合规：{1}/{2}", "Tardía u observada: {}": "迟报或有异议：{1}", "Tardía u observada: {} de {}": "迟报或有异议：{1}/{2}", "Vencida sin datos: {}": "已到期无数据：{1}", "Vencida sin datos: {} de {}": "已到期无数据：{1}/{2}", "Por hacer: {}": "待办：{1}", "Por hacer: {} de {}": "待办：{1}/{2}", "Sin revisiones en este período": "此期间没有复核项", "Ver procesos de {}": "查看{1}的流程", "Mapa por tipo de proceso (haz clic para ver el detalle)": "按流程类型的合规图（点击查看明细）", "{} o más": "{1}或以上", "{} a {}": "{1}至{2}", "menos de {}": "低于{1}", "sin evaluar todavía": "尚未评估", "No aplica": "不适用", "Mensuales": "月度", "Anexos": "附表", "Anuales": "年度", "Minería": "矿业", "Control": "控制", "Todo al día.": "一切均已处理完毕。", "y {} más en «Revisar pendientes»": "另有{1}项，见“处理待办”", "y {} más": "另有{1}项", "{} de {}": "{1}/{2}", "Cumple {}, Tardía u observada {}, Vencida sin datos {}, Por hacer {}": "合规 {1}，迟报或有异议 {2}，已到期无数据 {3}，待办 {4}", "{} cumplen de {} revisiones": "{2}项复核中{1}项合规", "Aún no hay compañías cargadas.": "尚未添加任何公司。", "Empecemos agregando las compañías.": "先添加公司吧。", "Ve a Ajustes y agrega la primera.": "请前往“设置”添加第一家公司。", "Ve a la pestaña Compañías y agrega la primera para generar el programa de pruebas.": "请前往“设置”（公司）添加第一家公司，以生成测试计划。", "Detalle por proceso": "按流程查看明细", "Elige una o varias compañías para comparar.": "选择一家或多家公司进行比较。", "Declaraciones mensuales": "月度申报", "Impuestos anuales": "年度税种", "Control y cumplimiento": "控制与合规", "Las compañías elegidas no tienen procesos de este tipo.": "所选公司没有此类流程。", "Mensual": "月度", "Trimestral": "季度", "Semestral": "半年度", "Anual": "年度", "Por evento": "按事件", "Ver resultados": "查看结果", "Ocultar resultados": "隐藏结果", "Resultados": "结果", "Sin excepciones en este proceso.": "此流程没有异常。", "Elige una sola compañía para escribir la conclusión.": "请只选择一家公司后再填写结论。", "Conclusión del auditor ({})": "审计师结论（{1}）", "Guardar conclusión": "保存结论", "Revisar pendientes de este proceso": "处理此流程的待办", "Haz clic en un cuadro para ver o editar esa revisión.": "点击方块可查看或编辑该复核项。", "{}: presentada el {}, plazo {} ({} días)": "{1}：{2}提交，截止日期{3}（逾期{4}天）", "{}: observada": "{1}：有异议", "{}: venció el {} sin datos": "{1}：{2}已到期，无数据", "No hay pendientes en este proceso": "此流程没有待办事项", "Fuera de plazo": "逾期", "Observado": "有异议", "Vencido sin evidencia": "已到期无证据", "Por vencer": "即将到期", "Pendiente": "待处理", "Sin plazo definido": "未设定期限", "En revisión": "复核中", "Concluido": "已完成", "{}: Cumple": "{1}：合规", "{}: Fuera de plazo": "{1}：逾期", "{}: No aplica": "{1}：不适用", "{}: Observado": "{1}：有异议", "{}: Pendiente": "{1}：待处理", "{}: Sin plazo definido": "{1}：未设截止日期", "{}: Vencido sin evidencia": "{1}：已到期无证据", "{} {}: Fuera de plazo": "{1} {2}：逾期", "{} {}: Observado": "{1} {2}：有异议", "{} {}: Vencido sin evidencia": "{1} {2}：已到期无证据", "Compañía": "公司", "Obligación": "税务义务", "Obligación (SRI)": "税务义务（SRI）", "Planificadas": "计划", "Ejecutadas": "已执行", "Evaluadas": "已评估", "Vencidas": "已到期无数据", "Cumplimiento": "合规率", "Fecha límite": "截止日期", "Límite": "截止日期", "Presentado": "提交日期", "Presentado: {}": "提交日期：{1}", "Límite: {}": "截止：{1}", "Fecha límite: {}": "截止日期：{1}", "Fecha límite: sin definir": "截止日期：未设定", "Comprobante": "凭证号", "Resultado": "结果", "Flujo": "处理状态", "Estado": "状态", "Frecuencia": "频率", "Observación": "备注", "Causa": "原因", "Razonabilidad": "合理性", "definir día en Compañías": "请在“设置”中设定截止日", "sust. {}": "更正申报 {1}", "Ninguna prueba coincide con los filtros.": "没有符合筛选条件的测试。", "{} pruebas": "{1}项测试", "Exportar CSV": "导出CSV", "Buscar comprobante, texto…": "搜索凭证号、文字…", "Buscar": "搜索", "Todas las compañías": "全部公司", "Todas": "全部", "Todos": "全部", "Todas ({})": "全部（{1}）", "Pendientes de evidencia": "待补充证据", "Obligaciones que aplican ({} de {})": "适用的税务义务（{1}/{2}）", "Editar prueba": "编辑测试", "Fecha de presentación / pago": "提交/缴费日期", "Fecha sustitutiva (si hubo)": "更正申报日期（如有）", "Nº de comprobante / formulario": "凭证号/表号", "Fecha límite (reemplaza el cálculo)": "截止日期（覆盖自动计算）", "Evidencia (enlace a la carpeta o archivo)": "证据（文件夹或文件链接）", "Resultado manual (pruebas sin fecha)": "手动结果（无日期的测试）", "Calcular por fechas": "按日期自动计算", "No cumple": "不合规", "Estado del flujo": "处理状态", "No aplica en el período": "本期不适用", "Trimestre de prueba": "测试所属季度", "Por defecto ({})": "默认（{1}）", "Observación / conclusión de la prueba": "备注/测试结论", "Si fue presentada tarde: causa de la tardanza": "如迟报：迟报原因", "Razonabilidad (criterio del auditor)": "合理性（审计师判断）", "Por evaluar": "待评估", "Razonable": "合理", "No razonable": "不合理", "Sin registro guardado todavía.": "尚无已保存的记录。", "Guardar": "保存", "Cerrar": "关闭", "Borrar registro": "删除记录", "Incluye la muestra de comprobantes de retención (plazo máximo de {} días desde la recepción de la factura). Registra el hallazgo en la pestaña Hallazgos.": "包含预提凭证抽样（自收到发票起最长{1}天内开具）。请在“审计发现”页签中记录发现。", "El ISD no se presenta cada mes: solo cuando hay un requerimiento presuntivo. Esta fila queda «No aplica» mientras no haya declaraciones registradas.": "ISD并非每月申报，仅在税务机关提出推定要求时才申报。在没有已登记的申报之前，此行显示为“不适用”。", "Presentaciones tardías del trimestre": "本季度迟报记录", "Ninguna registrada.": "暂无记录。", "Multas y sanciones registradas en el SRI": "SRI登记的罚款与处罚", "Ninguna en el trimestre.": "本季度没有。", "Registra la causa y la razonabilidad en cada prueba tardía": "请在每项迟报的测试中记录原因和合理性", "aquí solo se listan.": "此处仅列出。", "Causa: ": "原因：", "el plazo era el {} ({} días tarde).": "截止日期为{1}（逾期{2}天）。", "Nuevo hallazgo": "新增审计发现", "Hallazgo": "审计发现", "Recomendación": "建议", "Responsable": "负责人", "Severidad": "严重程度", "Cerrado": "已关闭", "Abierto": "未关闭", "alta": "高", "media": "中", "baja": "低", "General": "一般", "Eliminar": "删除", "Sin hallazgos registrados para {}.": "{1}年度暂无审计发现。", "{} del ejercicio {}": "{2}年度共{1}项", "Informe": "报告", "Hallazgos": "审计发现", "Todas las revisiones": "全部复核项", "Base del SRI": "SRI数据库", "Tipo": "类型", "Trimestral interno": "季度报告（内部）", "Anual para jefes financieros": "年度报告（面向财务负责人）", "Trimestre": "季度", "Acumulado desde {}": "自{1}起累计", "Copiar como texto": "复制为文本", "Avance trimestral {} {}": "{2}年{1}进展", "Avance trimestral {} {} (acumulado)": "{2}年{1}进展（累计）", "Informe anual de cumplimiento tributario {}": "{1}年度税务合规年度报告", "Generado el {}": "生成于{1}", "{} pruebas en alcance": "范围内共{1}项测试", "{}. Resumen": "{1}. 摘要", "{}. Resultado por compañía": "{1}. 各公司结果", "{}. Cumplimiento por obligación": "{1}. 各税务义务合规情况", "{}. Excepciones": "{1}. 异常", "{}. Pendientes": "{1}. 待办", "{}. Hallazgos y recomendaciones": "{1}. 审计发现与建议", "{}. Conclusión del auditor": "{1}. 审计师结论", "cumplimiento sobre {} pruebas evaluadas": "基于{1}项已评估测试的合规率", "pruebas ejecutadas": "项已执行测试", "excepciones": "项异常", "vencidas sin evidencia": "项已到期无证据", "Escribe la conclusión de este informe.": "请填写本报告的结论。", "Sin excepciones en el alcance.": "范围内没有异常。", "Sin hallazgos registrados.": "暂无审计发现。", "Excepciones": "异常", "Declaración": "申报", "{} pruebas sin evidencia o sin plazo definido ({}, {}, {}, {}, {}).": "有{1}项测试缺少证据或未设截止日期（{2}、{3}、{4}、{5}、{6}）。", "{} pruebas sin evidencia o sin plazo definido.": "有{1}项测试缺少证据或未设截止日期。", "Cumplimiento: {} sobre {} pruebas evaluadas. Ejecutadas {}/{}. Excepciones: {}. Vencidas sin evidencia: {}.": "合规率：{1}（已评估{2}项测试）。已执行 {3}/{4}。异常：{5}。已到期无证据：{6}。", "({} cumple, {} fuera de plazo, {} observadas, {} vencidas)": "（{1}项合规，{2}项逾期，{3}项有异议，{4}项已到期无数据）", "- {}: {} ({} cumple, {} fuera de plazo, {} observadas, {} vencidas)": "- {1}：{2}（{3}项合规，{4}项逾期，{5}项有异议，{6}项已到期无数据）", "Mapa por tipo de proceso": "按流程类型的合规图", "Base de declaraciones del SRI": "SRI申报数据库", "Registro de lo que muestra el SRI: «Consulta de declaraciones» y la consulta de anexos (ATS, etc.). Es la base estadística: las informativas del ISD no tienen fecha de cumplimiento y no se evalúan. Las demás se clasifican por obligación y se envían a «Por validar».": "SRI所显示内容的登记库：“申报查询”和附表查询（ATS等）。这是统计基础：ISD信息性申报没有合规期限，不参与评估；其余申报按税务义务分类。", "Clasificación": "分类", "Enviar a «Por validar»": "发送到“待确认”", "Guardar en la base": "保存到数据库", "Informativas ISD ({})": "ISD信息性申报（{1}）", "Multas ({})": "罚款（{1}）", "Sin clasificar ({})": "未分类（{1}）", "La compañía y el ejercicio salen de los filtros. Volver a pegar la misma serie no duplica.": "公司和年度取自上方筛选条件。重复粘贴相同序列号不会产生重复记录。", "Form.": "表号", "Serie": "序列号", "Declarado": "申报日期", "Vencimiento": "到期日", "Pago": "缴费", "Clasif.": "分类", "sin clasificar": "未分类", "sin plazo": "无期限", "tardía": "逾期", "Sin declaraciones para este filtro y ejercicio {}.": "该筛选条件和{1}年度下没有申报记录。", "Se muestran las primeras 300 de {}.": "仅显示前300条，共{1}条。", "Original": "原始申报", "Sustitutiva": "更正申报", "Sustitutivas": "更正申报", "Pegar la tabla": "粘贴表格", "Confirmar": "确认", "¿De qué compañía es la información?": "这些信息属于哪家公司？", "¿Todavía no tienes la tabla del SRI?": "还没有SRI的表格？", "Copia esta instrucción y pégala en el asistente del navegador (con la sesión del SRI abierta de esa compañía). Te devolverá una sola tabla, con declaraciones y anexos, lista para pegar aquí.": "复制此指令，粘贴到浏览器助手中（需保持该公司的SRI会话已登录）。助手将返回一张包含申报表和附表的表格，可直接粘贴到这里。", "Copiar instrucción para el asistente del SRI": "复制给SRI助手的指令", "Continuar": "继续", "Atrás": "返回", "Pega la tabla del SRI": "粘贴SRI表格", "Es una sola tabla con las declaraciones y los anexos juntos. Pégala completa, una vez.": "这是一张同时包含申报表和附表的表格。请一次性完整粘贴。", "Pega aquí lo que copió el asistente del SRI…": "在此粘贴SRI助手复制的内容…", "Leer la tabla": "读取表格", "No se pudo leer la tabla": "无法读取该表格", "Guardando…": "正在保存…", "No cierres esta pestaña hasta que termine.": "保存完成前请勿关闭此页面。", "Listo": "完成", "Cargar otra tabla": "导入其他表格", "Ir al inicio": "返回总览", "Revisar lo pendiente ({})": "处理待办（{1}）", "revisiones normales guardadas.": "项正常复核已保存。", "excepciones guardadas para revisar.": "项异常已保存，待复核。", "declaraciones registradas en la base del SRI.": "条申报记录已存入SRI数据库。", "Esto es lo que leí": "读取结果如下", "{} filas de declaraciones de": "共读取{1}行申报数据，公司：", "{} filas de anexos de": "共读取{1}行附表数据，公司：", "{} filas de declaraciones y anexos de": "共读取{1}行申报表与附表数据，公司：", "revisiones cumplen el plazo. Se guardan solas.": "项复核符合期限，将自动保存。", "revisiones cumplen el plazo ({} ya estaban guardadas). Se guardan solas.": "项复核符合期限（其中{1}项已保存过），将自动保存。", "informativas del ISD: solo estadística, sin plazo.": "条ISD信息性申报：仅作统计，无期限。", "excepción necesita tu confirmación.": "项异常需要您确认。", "excepciones necesitan tu confirmación.": "项异常需要您确认。", "Por proceso:": "按流程：", "Ningún proceso del programa quedó identificado en esta tabla.": "此表格中没有识别出计划内的任何流程。", "Excepciones: marca las que quieres guardar": "异常项：勾选要保存的项", "Las que guardes quedan en «Revisar pendientes» para que registres causa y razonabilidad.": "保存的异常项会进入“处理待办”，供您记录原因和合理性。", "Revisa antes de guardar": "保存前请检查", "Marca esta casilla para poder guardar: los avisos de arriba indican qué no se pudo verificar.": "请勾选此项后才能保存：上方的提示说明了哪些内容无法核实。", "Listo: ya puedes guardar.": "已就绪：现在可以保存。", "Confirmo que esta tabla es de {} y del año {}": "我确认此表格属于{1}，且为{2}年度", "Confirmar y guardar ({} revisiones)": "确认并保存（{1}项复核）", "Confirmar y guardar": "确认并保存", "✓ Verificada: el RUC {} coincide con {}": "✓ 已验证：RUC {1} 与 {2} 一致", "año {}": "{1}年度", "{} registros": "{1}条记录", "Se pegaron {} bloques y se juntaron en una sola tabla.": "已粘贴{1}个数据块，并合并为一张表格。", "Esta tabla es del ejercicio {}. Al guardar, la app cambia al ejercicio {}.": "此表格属于{1}年度。保存后应用将切换到{2}年度。", "{} excepción(es) ya estaban revisadas con los mismos datos: no se tocan.": "{1}项异常已用相同数据复核过，不会改动。", "{} multa(s) del SRI quedan registradas y se muestran en FIN.16.": "SRI的{1}笔罚款已登记，并显示在FIN.16中。", "{} fila(s) sin clasificar (ALGO NUEVO DEL SRI): se guardan en la base pero no generan revisión.": "{1}行未分类（{2}）：已存入数据库，但不生成复核项。", "{} fila(s) sin clasificar ({}): se guardan en la base pero no generan revisión.": "{1}行未分类（{2}）：已存入数据库，但不生成复核项。", "No se guardará {}: no aplica a esta compañía (puedes cambiarlo en Ajustes).": "不会保存{1}：该义务不适用于此公司（可在“设置”中更改）。", "No pude ubicar {} {} en el calendario de esa obligación. Si la compañía declara con otra frecuencia (por ejemplo semestral), avísame para ajustarlo.": "无法将{1} {2}放入该义务的日历中。如果该公司以其他频率申报（例如每半年），请告知，以便调整。", "No pude ubicar {} {} en el calendario de esa obligación.": "无法将{1} {2}放入该义务的日历中。", "Pendiente {} de {}": "待办 {1}/{2}", "No hay revisiones pendientes para este filtro.": "此筛选条件下没有待复核项。", "Cargar más datos": "继续导入数据", "Saltar por ahora": "暂时跳过", "Guardar y seguir": "保存并继续", "Dar por revisada y seguir": "标记为已复核并继续", "No aplica en este período": "本期不适用", "Se presentó el {} y el plazo era el {}: {} días tarde.": "{1}提交，截止日期为{2}：逾期{3}天。", "¿Por qué se presentó tarde?": "为什么迟报？", "¿Es razonable esa causa?": "该原因是否合理？", "Comentario (opcional)": "备注（可选）", "Esta revisión se cargó del SRI y falta tu confirmación. Plazo:": "此复核项已从SRI导入，等待您确认。截止日期：", "Plazo:": "截止日期：", "· Presentado:": "· 提交日期：", "· Comprobante": "· 凭证号", "El plazo venció el {} y no hay una presentación registrada. Puedes cargar la tabla del SRI o anotarla aquí.": "截止日期{1}已过，且没有已登记的申报。可导入SRI表格，或在此手动记录。", "Fecha de presentación": "提交日期", "Nº de comprobante": "凭证号", "Evidencia (enlace o ubicación)": "证据（链接或位置）", "No hay fecha límite para esta revisión. Plazo:": "此复核项没有截止日期。截止日期：", "Esta revisión no tiene fecha. Marca el resultado.": "此复核项没有日期。请选择结果。", "Revisar": "复核", "Presentada tarde ({} días): falta la causa": "迟报（{1}天）：缺少原因", "Falta la fecha límite": "缺少截止日期", "Cargada del SRI: falta confirmar": "已从SRI导入：待确认", "Venció el {} y no hay datos": "{1}已到期，且无数据", "Falta el resultado": "缺少结果", "Presentada el {}": "提交于{1}", "Agregar compañía": "添加公司", "Nombre": "名称", "RUC": "RUC", "RUC · noveno dígito: {}": "RUC · 第9位数字：{1}", "noveno dígito: {}": "第9位数字：{1}", "Actividad": "业务类型", "Tipo de contribuyente": "纳税人类型", "Día límite mensual (según {}.º dígito del RUC y tipo de contribuyente)": "每月截止日（按RUC第{1}位数字和纳税人类型）", "Día límite mensual": "每月截止日", "ej. {}": "例如 {1}", "Régimen General": "一般制度", "Contribuyente especial": "特殊纳税人", "Gran contribuyente (y especial)": "大型纳税人（兼特殊纳税人）", "Hidroeléctrica": "水电", "Transmisión eléctrica": "输电", "Logística y portuaria": "物流与港口", "Los plazos mensuales se calculan con el día límite de cada compañía": "月度期限按各公司的每月截止日计算", "si cae en fin de semana pasa al lunes. Los feriados no se incluyen: ajusta la fecha en la prueba cuando corresponda. Las obligaciones anuales y semestrales toman su fecha del registro de cada prueba. El ATS vence un mes después del vencimiento del IVA del mismo período.": "；若遇周末则顺延至周一。不含法定节假日：必要时请在测试中调整日期。年度和半年度义务的日期取自每项测试的记录。ATS在同期IVA到期日后一个月到期。", "Sin base de datos": "没有数据库", "Guardado": "已保存", "Marcada como no aplica": "已标记为不适用", "Conclusión guardada": "结论已保存", "Hallazgo guardado": "审计发现已保存", "Prueba guardada": "测试已保存", "Registro borrado": "记录已删除", "Copiado": "已复制", "No se pudo copiar": "无法复制", "Descartado": "已丢弃", "Compañía agregada": "公司已添加", "Elige la compañía": "请选择公司", "Elige primero una compañía en el filtro": "请先在筛选条件中选择公司", "Elige la compañía de la tabla": "请选择该表格所属的公司", "La descarga no está disponible en esta vista": "此视图不支持下载", "No se pudo exportar": "无法导出", "Escribe la causa y elige si es razonable": "请填写原因并选择是否合理", "Falta la fecha de presentación, o usa «No aplica en este período»": "缺少提交日期，或使用“本期不适用”", "Elige el resultado": "请选择结果", "Instrucción copiada. Pégala en el asistente del SRI.": "指令已复制。请粘贴到SRI助手中。", "Se detuvo el guardado. Revisa los permisos e inténtalo de nuevo.": "保存已中断。请检查权限后重试。", "{} registros guardados en la base": "{1}条记录已保存到数据库", "{} de {} guardadas…": "已保存{1}/{2}…", "{} pruebas enviadas a «Por validar»": "{1}项测试已发送到“待确认”", "{} aceptadas": "已接受{1}项", "No encontré filas. Pega la tabla con las columnas separadas por tabulación.": "没有找到数据行。请粘贴以制表符分隔的表格。", "No se pudo guardar: {}. ¿Tienes permiso de edición?": "无法保存：{1}。您是否有编辑权限？", "No se pudo eliminar": "无法删除", "Sin conexión a la base de datos compartida: se muestra solo el programa vacío.": "无法连接共享数据库：仅显示空白计划。", "Los datos compartidos no responden todavía. Se mostrará lo que llegue.": "共享数据暂未响应。收到的数据将陆续显示。", "No se pudo leer {} ({}).": "无法读取{1}（{2}）。", "El texto no es un JSON válido": "该文本不是有效的JSON", "{} importadas": "已导入{1}条", "La tabla no trae el encabezado con el RUC y el año (#SRI RUC=…; ANIO=…). No puedo comprobar que sea de la compañía y del año correctos.": "表格缺少包含RUC和年份的表头（#SRI RUC=…; ANIO=…）。无法确认该表格属于正确的公司和年份。", "La tabla no trae el encabezado con el RUC y el año (#SRI RUC=…": "表格缺少包含RUC和年份的表头（#SRI RUC=…", "ANIO=…). No puedo comprobar que sea de la compañía y del año correctos.": "ANIO=…）。无法确认该表格属于正确的公司和年份。", "El encabezado de la tabla es del RUC {}. La compañía elegida ({}) tiene el RUC {}. Revisa la compañía.": "表格表头的RUC为{1}，而所选公司（{2}）的RUC为{3}。请检查所选公司。", "El encabezado dice año {}, pero la tabla tiene filas de {}. No se mezclan años: carga cada año por separado.": "表头年份为{1}，但表格中含有{2}年度的数据。不能混合年度：请分别导入每个年度。", "El encabezado dice {} registros y leí {}. Puede faltar alguna fila.": "表头显示{1}条记录，实际读取{2}条，可能缺少部分行。", "El encabezado dice {} declaraciones y leí {}. Puede faltar alguna fila.": "表头显示{1}条申报记录，实际读取{2}条，可能缺少部分行。", "El encabezado dice {} anexos y leí {}. Puede faltar alguna fila.": "表头显示{1}条附表记录，实际读取{2}条，可能缺少部分行。", "Los encabezados decían {} declaraciones y leí {}.": "表头显示{1}条申报记录，实际读取{2}条。", "Los encabezados decían {} anexos y leí {}.": "表头显示{1}条附表记录，实际读取{2}条。", "El encabezado no trae el RUC.": "表头中没有RUC。", "El encabezado no trae el año.": "表头中没有年份。", "El encabezado no dice TABLA=UNIFICADA.": "表头中没有写明 TABLA=UNIFICADA。", "La compañía {} no tiene RUC en Ajustes, así que no pude compararlo con el de la tabla ({}).": "公司{1}在“设置”中没有RUC，因此无法与表格中的RUC（{2}）比对。", "La tabla mezcla filas de varios años ({}).": "此表格混合了多个年度的数据（{1}）。", "El encabezado dice que la tabla es de {}, pero el contenido parece de {}.": "表头说明此表格为{1}，但内容看起来是{2}。", "La tabla de anexos es del RUC {} y la compañía elegida tiene el RUC {}. Revisa la compañía.": "附表属于RUC {1}，而所选公司的RUC为{2}。请检查所选公司。", "Pegaste más de una tabla a la vez (hay {} encabezados #SRI). Pega una sola: primero las declaraciones y después, en otra carga, los anexos.": "您一次粘贴了多张表格（有{1}个#SRI表头）。请只粘贴一张：先粘贴申报表，再单独粘贴附表。", "Esta carga mezcla declaraciones con anexos. Pega una sola tabla a la vez: primero las declaraciones y después, en otra carga, los anexos.": "此次导入把申报表和附表混在一起。请一次只粘贴一张表：先粘贴申报表，再单独粘贴附表。", "No pude leer filas de esta tabla. Revisa que sea la tabla del SRI, con la serie del comprobante y el tipo de obligación en cada fila.": "无法从此表格读取数据行。请确认这是SRI表格，且每行都有凭证序列号和税务义务类型。", "{} líneas con contenido. Separador detectado: tabulación. Primera línea:": "共有{1}行有内容。检测到的分隔符：制表符。第一行：", "Segunda línea:": "第二行：", "El texto está vacío.": "文本为空。", "Uno de los bloques pegados no trae su encabezado #SRI.": "粘贴的其中一个数据块没有#SRI表头。", "Los bloques pegados son de RUC distintos ({} y {}). Pega solo los de una compañía.": "粘贴的数据块属于不同的RUC（{1}和{2}）。请只粘贴同一家公司的数据。", "Los bloques pegados son de años distintos ({} y {}). Pega solo los de un año.": "粘贴的数据块属于不同年度（{1}和{2}）。请只粘贴同一年度的数据。", "Un anexo tiene el RUC {} y el encabezado dice {}.": "有一个附表的RUC为{1}，而表头为{2}。", "Ya había un registro distinto: antes {} (comprobante {}), ahora {}.": "已存在不同的记录：之前为{1}（凭证号{2}），现在为{3}。", "Ya había un registro distinto: antes sin fecha, ahora {}.": "已存在不同的记录：之前无日期，现在为{1}。", "No hay fecha límite para evaluarla.": "没有截止日期，无法评估。", "Presentada el {}; el plazo era el {} ({} días tarde).": "{1}提交；截止日期为{2}（逾期{3}天）。", "sin fecha": "无日期", "Observación (no es incumplimiento): {} carga(s) posterior(es) a la original, la última el {}. Secuenciales: {}.": "备注（不构成违规）：原始申报之后有{1}次后续导入，最近一次为{2}。序号：{3}。", "x": "x", "Cumplimiento {}": "合规率 {1}", "sin definir": "未设定", "No pude ubicar {} {} · período {} en el calendario de esa obligación. Si la compañía declara con otra frecuencia (por ejemplo semestral), avísame para ajustarlo.": "无法将{1} {2}（期间{3}）放入该义务的日历中。如果该公司以其他频率申报（例如每半年），请告知，以便调整。", "No pude ubicar {} {} · período {} en el calendario de esa obligación.": "无法将{1} {2}（期间{3}）放入该义务的日历中。", "Aceptado: queda «En revisión»": "已接受：状态为“复核中”", "Elige primero la compañía": "请先选择公司", "{} sin compañía u obligación reconocida": "{1}条无法识别公司或税务义务", "{} registros leídos": "已读取{1}条记录", "{} pruebas en «Por validar»": "{1}项测试待确认", "{} informativas ISD": "{1}条ISD信息性申报", "{} multa(s)": "{1}笔罚款", "{} sin clasificar": "{1}条未分类", "No se pudo guardar": "无法保存", "¿Tienes permiso de edición?": "您是否有编辑权限？", "No se pudo leer los datos compartidos": "无法读取共享数据", "INFORME ANUAL {}": "年度报告 {1}", "AVANCE TRIMESTRAL {} {}": "{2}年{1}进展", "Registro de lo que muestra el SRI: «Consulta de declaraciones» y la consulta de anexos (ATS, etc.). Es una base estadística de solo lectura: las informativas del ISD no tienen fecha de cumplimiento y no se evalúan. Para agregar datos usa «Trabajo» → «Cargar datos».": "SRI所显示内容的登记库：“申报查询”和附表查询（ATS等）。这是只读的统计数据库：ISD信息性申报没有合规期限，不参与评估。如需添加数据，请使用“工作台”→“导入数据”。", "PAGADO": "已缴纳", "CUMPLIDA": "已履行", "SIN VALOR A PAGAR": "无应缴金额", "CARGA DEFINITIVA": "最终提交", "SUSTITUIDA": "已被替代", "2011 DECLARACION DE IVA": "2011 增值税申报（IVA）", "1031 - DECLARACIÓN DE RETENCIONES EN LA FUENTE": "1031 - 所得税预提申报", "1076 AUTORRETENCION DE GRANDES CONTRIBUYENTES": "1076 - 大型纳税人自行预提", "4580 - IMPUESTO A LA SALIDA DE DIVISAS (MENSUAL)": "4580 - 外汇流出税（月度）", "1021 - DECLARACIÓN DE IMPUESTO A LA RENTA SOCIEDADES": "1021 - 公司所得税申报", "4075 - REGALÍAS A LA ACTIVIDAD MINERA": "4075 - 矿业活动权益金", "4582 - IMPUESTO A LA SALIDA DE DIVISAS EXPORTACIONES": "4582 - 出口外汇流出税", "DECLARACION INFORMATIVA DE TRANSACCIONES EXENTAS NO SUJETAS DEL IMPUESTO A LA SALIDA DE DIVISAS": "ISD免税及不征税交易信息性申报", "4076 - PATENTES DE CONSERVACIÓN MINERA": "4076 - 矿业保有费", "4180 CONTRIBUCION TEMPORAL DE SEGURIDAD CTS": "4180 - 临时安全捐（CTS）", "9110 - UTILIDADES DE LAS ACTIVIDADES MINERAS": "9110 - 矿业活动利润分成", "FORMULARIO INFORMATIVO DE ACTIVIDADES MINERAS": "矿业活动信息表", "1078 PAGO A CUENTA SOBRE UTILIDADES NO DISTRIBUIDAS CUOTAS": "1078 - 未分配利润预缴（分期）", "8001 - MULTAS POR PRESENTACIÓN TARDÍA ANEXOS": "8001 - 附表迟报罚款", "1,5 por mil sobre activos totales": "总资产千分之1.5税", "noveno dígito: —": "第9位数字：—", "RUC · noveno dígito: —": "RUC · 第9位数字：—", "Por defecto (Cierre)": "默认（收尾）", "Fechas límite anuales (mes-día)": "年度截止日期（月-日）", "Para las obligaciones anuales sin plazo del SRI. Escribe mes-día, por ejemplo 05-12.": "适用于SRI未给出期限的年度义务。请填写月-日，例如 05-12。", "se aplica al año {}": "适用于{1}年", "Usa el formato MM-DD, por ejemplo {}-{}": "请使用“月-日”格式，例如 {1}-{2}", "Sin fecha límite definida": "未设定截止日期", "{} presentadas sin fecha límite definida: no se evaluó si fueron oportunas.": "有{1}项已提交但未设定截止日期：未评估是否按时。", "{} revisión(es) no tienen fecha límite definida: se registran como presentadas. Define las fechas en Ajustes para evaluar si fueron oportunas.": "有{1}项复核未设定截止日期：按“已提交”登记。请在“设置”中设定日期，以评估是否按时提交。", "Presentado sin fecha límite definida: no se evaluó la oportunidad.": "已提交，但未设定截止日期：未评估是否按时。", "Si lo dejas vacío, ADI y REBEFICS usan el calendario por noveno dígito del RUC; las demás obligaciones quedan sin fecha límite. Escribe mes-día, por ejemplo {}-{}, para reemplazarlo.": "如留空，ADI和REBEFICS按RUC第9位数字的日历确定截止日期；其他义务则不设截止日期。可填写月-日（例如 {1}-{2}）以覆盖。", "Prórroga del SRI": "SRI延期", "Prórrogas otorgadas por el SRI": "SRI批准的延期", "Las prórrogas cambian la fecha límite usada para evaluar el cumplimiento; la fecha original se conserva y se muestra.": "延期会改变用于评估合规的截止日期；原截止日期会保留并显示。", "Si el SRI otorgó una prórroga, regístrala aquí: la nueva fecha reemplaza la fecha límite para evaluar el cumplimiento.": "如果SRI批准了延期，请在此登记：新日期将取代原截止日期，用于评估合规情况。", "Plazo ampliado hasta {} ·": "期限延长至{1} ·", "Plazo ampliado hasta {}": "期限延长至{1}", "Plazo ampliado hasta {}.": "期限延长至{1}。", "(original {}).": "（原截止日期{1}）。", "(original {})": "（原截止日期{1}）", "Esta revisión usa una prórroga general (ver Ajustes).": "此复核项适用一项通用延期（见“设置”）。", "· prórroga (original {})": "· 延期（原截止日期{1}）", "Nueva fecha límite (prórroga)": "新的截止日期（延期）", "Nueva fecha límite": "新的截止日期", "Referencia (resolución u oficio)": "依据（决议或公函编号）", "Referencia": "依据", "Motivo": "延期原因", "Registrar prórroga": "登记延期", "Quitar prórroga": "撤销延期", "Aplicar prórroga": "应用延期", "Agregar prórroga": "添加延期", "¿El SRI otorgó una prórroga?": "SRI是否批准了延期？", "Prórroga registrada": "延期已登记", "Prórroga eliminada": "延期已撤销", "Elige la nueva fecha límite": "请选择新的截止日期", "La nueva fecha debe ser posterior a la fecha límite original ({})": "新日期必须晚于原截止日期（{1}）", "Todas las obligaciones": "全部义务", "Todos los períodos del ejercicio": "本年度全部期间", "Aún no hay prórrogas registradas.": "尚未登记任何延期。", "Con prórroga del SRI": "有SRI延期", "Prórroga hasta {} (original {})": "延期至{1}（原截止日期{2}）", "{}. Prórrogas del SRI": "{1}. SRI延期", "Sin prórrogas registradas en el alcance.": "范围内没有登记延期。", "Fecha dudosa: el comprobante {} figura con fecha {}, pero los comprobantes cercanos son de {}. Verifica la fecha en el SRI.": "日期存疑：凭证{1}的日期为{2}，但相邻凭证的日期为{3}。请到SRI核实该日期。", "Hay {} fechas dudosas más.": "另有{1}个存疑日期。", "Año Nuevo": "元旦", "Carnaval": "狂欢节", "Viernes Santo": "耶稣受难日", "Navidad": "圣诞节", "Descanso decretado": "政府宣布的休息日", "Día del Trabajo (trasladado)": "劳动节（调休）", "Día del Trabajo": "劳动节", "Batalla de Pichincha (trasladado)": "皮钦查战役纪念日（调休）", "Batalla de Pichincha": "皮钦查战役纪念日", "Primer Grito de Independencia (trasladado)": "独立第一声纪念日（调休）", "Primer Grito de Independencia": "独立第一声纪念日", "Independencia de Guayaquil (trasladado)": "瓜亚基尔独立日（调休）", "Independencia de Guayaquil": "瓜亚基尔独立日", "Independencia de Cuenca / Difuntos": "昆卡独立日 / 亡灵节", "Día de los Difuntos (trasladado)": "亡灵节（调休）", "Día de los Difuntos": "亡灵节", "Independencia de Cuenca": "昆卡独立日", "Puente de Año Nuevo": "元旦连休", "Día no laborable decretado": "政府宣布的非工作日", "Feriado": "节假日", "Días no hábiles (fines de semana y feriados)": "非工作日（周末和节假日）", "Todos los plazos usan la misma regla: si la fecha límite cae en sábado, domingo o feriado, pasa al siguiente día hábil. Los fines de semana se aplican siempre; aquí se administran los feriados.": "所有期限适用同一规则：截止日期若为周六、周日或节假日，则顺延至下一个工作日。周末始终适用；节假日在此管理。", "Agregar feriado": "添加节假日", "Feriados registrados ({})": "已登记节假日（{1}）", "Por confirmar": "待确认", "Calendario base": "基础日历", "Agregado": "已添加", "Quitar": "移除", "Elige la fecha": "请选择日期", "Feriado agregado": "节假日已添加", "Feriado quitado": "节假日已移除", "si cae en un día no hábil (fin de semana o feriado) pasa al siguiente día hábil.": "若遇非工作日（周末或节假日）则顺延至下一个工作日。", "si cae en un día no hábil (fin de semana o feriado) pasa al siguiente día hábil. Las obligaciones anuales y semestrales toman su fecha del registro de cada prueba. El ATS vence un mes después del vencimiento del IVA del mismo período.": "若遇非工作日（周末或节假日）则顺延至下一个工作日。年度和半年度义务的日期取自每项测试的记录。ATS在同期IVA截止日后一个月到期。", "Motivo (queda en el informe)": "原因（将列入报告）", "No se alcanza el umbral de operaciones para presentarlo": "未达到申报门槛", "Sin operaciones en el período": "本期无交易", "No está obligado": "无申报义务", "Anexo de operaciones con partes relacionadas: solo se presenta si las operaciones del año superan el umbral del SRI. Si no se supera, márcalo como «No aplica» y no se cuenta como incumplimiento.": "关联方交易附表：仅当全年交易额超过SRI规定门槛时才需申报。未超过时请标记为“不适用”，不计为不合规。", "No aplican ({}):": "不适用（{1}）：", "no aplica": "不适用", "Este proceso queda «Pendiente» hasta que la app esté finalizada: por ahora no se evalúa ni aparece en la cola de revisión.": "在系统完成之前，该流程保持“待办”状态：目前不予评估，也不进入复核队列。", "FIN.16 y FIN.18 quedan «Pendientes» hasta que la app esté finalizada: no se evalúan ni entran en la cola de revisión.": "在系统完成之前，FIN.16和FIN.18保持“待办”状态：不予评估，也不进入复核队列。", "FIN.08, FIN.09 y FIN.17 no están disponibles para evaluación por ahora y no aparecen en el programa, los resultados ni los informes hasta que la app esté lista.": "FIN.08、FIN.09和FIN.17暂不可评估，在系统就绪之前不会出现在方案、结果和报告中。", "Tasa de Control minero": "矿业监管费", "Comprobante original": "原始凭证号", "Fecha original": "原始申报日期", "Fecha sustitutiva": "更正申报日期", "Fecha máxima": "截止日期", "Evaluación": "评估", "Evidencia": "证据", "Adjuntar": "添加", "Dentro del plazo": "按期", "Presentada (sin plazo definido)": "已申报（未设定期限）", "Fuera de plazo ({} días)": "逾期（{1}天）", "Observada": "有异议", "Pega la captura con Ctrl+V (o ⌘+V) o elige un archivo de imagen. Guarda la pantalla del SRI donde se vea la fecha y el comprobante.": "用Ctrl+V（或⌘+V）粘贴截图，或选择图片文件。请保存显示日期和凭证号的SRI页面截图。", "Elegir imagen": "选择图片", "Solo las personas con permiso de edición pueden adjuntar capturas.": "只有具有编辑权限的人员才能添加截图。", "Aún no hay capturas para esta prueba.": "此测试尚无截图。", "Captura guardada": "截图已保存", "No se pudo subir la imagen ·": "图片上传失败 ·", "Fecha máxima:": "截止日期：", "Presentado:": "申报日期：", "última carga:": "最近一次导入：", "sin cargas todavía": "尚未导入数据", "última carga: {} ({})": "最近一次导入：{1}（{2}）", "última carga: {}": "最近一次导入：{1}", "revisiones cumplen el plazo ({} ya estaban guardadas: no se tocan). Solo se guardan las nuevas.": "项复核按期完成（其中{1}项已保存：不改动）。仅保存新增项。", "revisiones cumplen el plazo. Solo se guardan las nuevas.": "项复核按期完成。仅保存新增项。", "sustitutivas nuevas de períodos ya revisados: se añaden sin cambiar la revisión anterior.": "项新增更正申报属于已复核期间：仅追加，不改变先前复核。", "sustitutivas nuevas añadidas a períodos ya revisados (su revisión anterior no se tocó).": "项新增更正申报已追加到已复核期间（先前复核未改动）。"};
+const MISSING=new Set();
+const MONS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const monN=m=>MONS.indexOf(String(m).toLowerCase().slice(0,3))+1;
+function tokVal(m){let x;
+  if(x=m.match(/^(\d{1,2}) (ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.? (\d{4})$/))return x[3]+'年'+monN(x[2])+'月'+(+x[1])+'日';
+  if(x=m.match(/^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) (\d{4})$/))return x[2]+'年'+monN(x[1])+'月';
+  if(x=m.match(/^Trimestre (\d) (\d{4})$/))return x[2]+'年第'+x[1]+'季度';
+  if(x=m.match(/^Semestre (\d) (\d{4})$/))return x[2]+'年'+(x[1]==='1'?'上':'下')+'半年';
+  if(x=m.match(/^Ejercicio (\d{4})$/))return x[1]+'年度';
+  if(x=m.match(/^Por requerimiento (\d{4})$/))return x[1]+'年按需申报';
+  if(x=m.match(/^(?:(\d{1,2}) )?(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE|Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre) (\d{4})$/)){const mn=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'].indexOf(x[2].toLowerCase())+1;return x[3]+'年'+mn+'月'+(x[1]?(+x[1])+'日':'')}
+  if(x=m.match(/^(?:AÑO|Año) (\d{4})$/))return x[1]+'年度';
+  if(x=m.match(/^(PRIMER|SEGUNDO|Primer|Segundo) (?:SEMESTRE|Semestre) (\d{4})$/))return x[2]+'年'+(/^p/i.test(x[1])?'上':'下')+'半年';
+  if(/^T[1-4]$/.test(m))return '第'+m[1]+'季度';
+  if(ZH[m]!==undefined&&OBL.some(o=>o.n===m))return ZH[m];
+  return m}
+let tokRe=null,tokSig='';
+function tokenRe(){
+  const names=OBL.map(o=>o.n);Object.values(D.companies||{}).forEach(c=>{[c.nombre,shortN(c),nice(shortN(c)),sig(c)].forEach(x=>{if(x&&x.length>2)names.push(x)})});
+  const sg=[...new Set(names)].sort((a,b)=>b.length-a.length),sigk=sg.join('|');
+  if(tokRe&&sigk===tokSig)return tokRe;tokSig=sigk;
+  const esc2=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  tokRe=new RegExp('\\b\\d{1,2} (?:ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\\.? \\d{4}\\b|\\b(?:Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \\d{4}\\b|\\bTrimestre \\d \\d{4}\\b|\\bSemestre \\d \\d{4}\\b|\\bEjercicio \\d{4}\\b|\\bPor requerimiento \\d{4}\\b|\\bT[1-4]\\b|\\b(?:\\d{1,2} )?(?:ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE|Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre) \\d{4}\\b|(?:AÑO|Año) \\d{4}\\b|\\b(?:PRIMER|SEGUNDO|Primer|Segundo) (?:SEMESTRE|Semestre) \\d{4}\\b|\\bFIN\\d{2}\\b|«\\d{4}-(?:S[12]|A|T[1-4]|E|\\d{2})»'+(sg.length?'|'+sg.map(esc2).join('|'):'')+'|(?<![A-Za-z0-9_.])\\d+(?:[.,]\\d+)?%?(?![A-Za-z0-9_])','g');
+  return tokRe}
+function tokenize(core){const toks=[];const key=core.replace(tokenRe(),m=>{toks.push(tokVal(m));return '{}'});return{key,toks}}
+function trCore(str,depth){
+  const m=String(str).match(/^(\s*)([\s\S]*?)(\s*)$/),core=m[2];if(!core)return str;
+  const {key,toks}=tokenize(core);
+  if(!/[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(key.replace(/\{\}/g,''))){let i=0;return m[1]+key.replace(/\{\}/g,()=>toks[i++])+m[3]}
+  const out=ZH[key];
+  if(out!==undefined)return m[1]+out.replace(/\{(\d+)\}/g,(x,i)=>toks[i-1]??'')+m[3];
+  const ci=core.indexOf('. Causa: ');if(ci>0&&depth<3)return m[1]+trCore(core.slice(0,ci),depth+1)+'。原因：'+core.slice(ci+9)+m[3];
+  if(depth<3)for(const sep of [' · ','\n','; ',' — ']){if(core.includes(sep))return m[1]+core.split(sep).map(p=>trCore(p,depth+1)).join(sep)+m[3]}
+  if(!/[a-záéíóúñ]/.test(key.replace(/\{\}/g,''))){let i=0;return m[1]+key.replace(/\{\}/g,()=>toks[i++])+m[3]}
+  MISSING.add(key);return str}
+const trS=s=>S.lang==='zh'?trCore(s,0):s;
+const TRATTR=['placeholder','title','aria-label','data-tip'];
+function trDom(root){
+  if(S.lang!=='zh'||!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode&&n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{const v=n.nodeValue;if(/[A-Za-zÁÉÍÓÚáéíóúñÑ0-9]/.test(v)){const o=trCore(v,0);if(o!==v)n.nodeValue=o}});
+  root.querySelectorAll('[placeholder],[title],[aria-label],[data-tip]').forEach(e=>TRATTR.forEach(a=>{if(e.hasAttribute(a)){const v=e.getAttribute(a),o=trCore(v,0);if(o!==v)e.setAttribute(a,o)}}))}
+function applyLang(){
+  document.documentElement.lang=S.lang;
+  document.title=S.lang==='zh'?'税务合规管理':'Control de Cumplimiento Tributario';
+  const h=$('#h1');if(h)h.textContent=trS('Control de Cumplimiento Tributario');
+  const l=$('#lbl-ej');if(l)l.textContent=trS('Ejercicio');
+  document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
+  trDom($('#tabs'));trDom($('#main'));trDom($('#drawer'))}
+
+// ---------- Inicio, carga guiada y revisión de pendientes ----------
+const trimLbl=k=>k==='all'?'todo el año':k==='C'?'cierre':k;
+function defTrim(){return S.ej===new Date().getFullYear()?'T'+(Math.floor(new Date().getMonth()/3)+1):'all'}
+function scoped(){return rows().filter(r=>(S.cid==='all'||r.c.id===S.cid)&&(S.trim==='all'||r.trim===S.trim))}
+function needKind(r){
+  const t=r.t||{};
+  if(r.st==='na'||r.o.pf||S.skipped.includes(r.id))return '';
+  if(r.st==='tarde'&&!(t.causa&&t.razon))return 'tarde';
+  if(r.st==='sinplazo'&&t.estado!=='concluido')return 'sinplazo';
+  if(t.estado==='en_revision')return 'revision';
+  if(r.st==='vencido')return 'vencido';
+  if(r.st==='pend'&&t.estado!=='concluido')return 'sinfecha';
+  return ''}
+const ORD={tarde:1,sinplazo:2,revision:3,vencido:4,sinfecha:5};
+function queue(all){return (all?rows().filter(r=>S.trim==='all'||r.trim===S.trim):scoped()).map(r=>({r,k:needKind(r)})).filter(x=>x.k).sort((a,b)=>ORD[a.k]-ORD[b.k]||a.r.o.id.localeCompare(b.r.o.id)||a.r.p.localeCompare(b.r.p))}
+const daysLate=r=>Math.round((new Date(r.t.presentado)-new Date(r.limite))/864e5);
+function kindText(x){const r=x.r;
+  return x.k==='tarde'?'Presentada tarde'+(r.t&&r.t.presentado&&r.limite?' ('+daysLate(r)+' días)':'')+': falta la causa'
+   :x.k==='sinplazo'?'Falta la fecha límite'
+   :x.k==='revision'?'Cargada del SRI: falta confirmar'
+   :x.k==='vencido'?'Venció el '+fmt(r.limite)+' y no hay datos'
+   :'Falta el resultado'}
+function scopeBar(){return `<div class="bar"><label>Compañía <select id="f-cid">${optC(S.cid)}</select></label><label>Período <select id="f-trim">${optT(S.trim)}</select></label></div>`}
+function copyText(tx){return navigator.clipboard.writeText(tx).then(()=>true).catch(()=>{const ta=document.createElement('textarea');ta.value=tx;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok})}
+function resetLoad(){S.load={step:1,cid:S.load.cid||'',raw:'',res:null,skip:{},prog:0,total:0,ack:false}}
+
+const BL={ok:'Cumple',exc:'Tardía u observada',sin:'Vencida sin datos',por:'Por hacer'},GL={ok:'✓',exc:'!',sin:'×',por:''},BK=['ok','exc','sin','por'];
+const FAMS=[['mensual','Declaraciones mensuales'],['anexos','Anexos'],['anuales','Impuestos anuales'],['mineria','Minería'],['control','Control y cumplimiento']];
+const FAMOF={FIN02:'mensual',FIN06:'mensual',FIN07:'mensual',FIN03:'anexos',FIN04:'anexos',FIN10:'anexos',FIN11:'anexos',FIN01:'anuales',FIN05:'anuales',FIN13:'anuales',FIN14:'anuales',FIN15:'anuales',FIN20:'anuales',FIN25:'anuales',FIN26:'anuales',FIN12:'mineria',FIN17:'mineria',FIN19:'mineria',FIN22:'mineria',FIN23:'mineria',FIN24:'mineria',FIN08:'control',FIN09:'control',FIN16:'control',FIN18:'control'};
+const FSHORT={mensual:'Mensuales',anexos:'Anexos',anuales:'Anuales',mineria:'Minería',control:'Control'};
+const bucket=st=>st==='ok'?'ok':(st==='tarde'||st==='obs')?'exc':st==='vencido'?'sin':st==='na'?'na':'por';
+function bsum(list){const b={ok:0,exc:0,sin:0,por:0};list.forEach(r=>{const k=bucket(r.st);if(k!=='na')b[k]++});b.plan=b.ok+b.exc+b.sin+b.por;b.eval=b.ok+b.exc;b.pct=b.eval?Math.round(100*b.ok/b.eval):null;return b}
+const sig=c=>c.sigla||((c.nombre.match(/\(([A-Z]{2,5})\)/)||[])[1])||c.nombre.slice(0,3).toUpperCase();
+const shortN=c=>c.nombre.replace(/\s*\([A-Z]+\)\s*$/,'');
+const nice=x=>x.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bS\.a\./g,'S.A.');
+const av=(c,sm)=>`<span class="av${sm?' sm':''}" data-tip="${esc(nice(shortN(c)))}">${esc(sig(c))}</span>`;
+function legend(b){return `<div class="legend2">${BK.map(k=>`<span class="lg"><i class="sw b-${k}">${GL[k]}</i>${BL[k]}${b?` <b>${b[k]}</b>`:''}</span>`).join('')}</div>`}
+function segBar(b){if(!b.plan)return `<div class="seg empty" data-tip="Sin revisiones en este período"></div>`;
+  return `<div class="seg" role="img" aria-label="${BK.map(k=>BL[k]+' '+b[k]).join(', ')}">${BK.filter(k=>b[k]).map(k=>`<i class="b-${k}" style="flex:${b[k]}" data-tip="${BL[k]}: ${b[k]} de ${b.plan}"></i>`).join('')}</div>`}
+function donut(b){const r=52,C=2*Math.PI*r;let off=0;
+  const segs=b.plan?BK.filter(k=>b[k]).map(k=>{const f=b[k]/b.plan,len=Math.max(f*C-2,0.5),el=`<circle class="dn b-${k}" cx="70" cy="70" r="${r}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" data-tip="${BL[k]}: ${b[k]}"/>`;off+=f*C;return el}).join(''):`<circle class="dn" cx="70" cy="70" r="${r}" stroke-width="16" stroke="var(--line)"/>`;
+  return `<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Cumplimiento ${b.pct===null?'sin datos':b.pct+'%'}"><g transform="rotate(-90 70 70)">${segs}</g><text x="70" y="70" text-anchor="middle" class="dn-big">${b.pct===null?'—':b.pct+'%'}</text><text x="70" y="88" text-anchor="middle" class="dn-sub">cumplen</text></svg>`}
+function qChart(all){
+  const T=[['T1','Ene–Mar'],['T2','Abr–Jun'],['T3','Jul–Sep'],['T4','Oct–Dic'],['C','Cierre '+(S.ej+1)]],data=T.map(([t,l])=>({t,l,b:bsum(all.filter(r=>r.trim===t))})),max=Math.max(1,...data.map(d=>d.b.plan)),H=140;
+  return `<div class="qchart">${data.map(d=>`<div class="qc"><div class="qn">${d.b.plan||''}</div><div class="qbar" style="height:${Math.round(H*d.b.plan/max)}px">${BK.filter(k=>d.b[k]).map(k=>`<i class="b-${k}" style="flex:${d.b[k]}" data-tip="${d.t==='C'?'Cierre':d.t} · ${BL[k]}: ${d.b[k]}"></i>`).join('')}</div><div class="ql"><b>${d.t==='C'?'Cierre':d.t}</b><br>${d.l}</div></div>`).join('')}</div>`}
+function tileCls(b){return b.pct===null?'t-none':b.pct>=95?'b-ok':b.pct>=80?'b-exc':'b-sin'}
+
+function vInicio(){
+  const cs=companies();
+  if(!cs.length)return `<div class="card empty"><b>Empecemos agregando las compañías.</b><br>Ve a Ajustes y agrega la primera.</div>`;
+  const all=rows(),base=all.filter(r=>S.trim==='all'||r.trim===S.trim),B=bsum(base),q=queue(true);
+  let h=`<div class="pagehead"><div><h2>Resumen de la auditoría ${S.ej}</h2><p class="sub">${cs.length} compañías · ${B.plan} revisiones${S.trim==='all'?' en el año':' en '+trimLbl(S.trim)}</p></div>
+   <div class="bar" style="margin:0"><label>Período <select id="f-trim">${optT(S.trim)}</select></label><button class="btn" data-act="go-load">Cargar datos</button><button class="btn pri" data-act="go-review">Revisar pendientes${q.length?' ('+q.length+')':''}</button></div></div>`;
+  h+=`<div class="dash"><div class="col">
+   <div class="card"><h3>Cumplimiento por compañía</h3>${cs.map(c=>{const b=bsum(base.filter(r=>r.c.id===c.id));return `<button class="crow" data-pick="${c.id}" aria-label="Ver procesos de ${esc(shortN(c))}">${av(c)}<span class="cn"><b>${esc(sig(c))}</b><span>${esc(nice(shortN(c)))}</span></span>${segBar(b)}<span class="pct">${b.pct===null?'—':b.pct+'%'}</span></button>`}).join('')}${legend()}</div>
+   <div class="card"><h3>Avance por trimestre (todo el año)</h3>${qChart(all)}${legend()}</div></div>
+   <div class="col"><div class="card"><h3>Cumplimiento global</h3>${donut(B)}${legend(B)}</div>
+   <div class="card"><h3>Requiere atención</h3>${q.length?q.slice(0,5).map(x=>`<button class="att" data-open="${x.r.id}">${av(x.r.c,true)}<span class="tx"><b>${esc(x.r.o.n)}</b><span class="sub">${perLabel(x.r.o,x.r.p)} · ${esc(kindText(x))}</span></span></button>`).join('')+(q.length>5?`<p class="sub" style="margin:10px 0 0">y ${q.length-5} más en «Revisar pendientes»</p>`:''):'<p class="sub">Todo al día.</p>'}</div></div></div>`;
+  h+=`<div class="card" style="margin-top:16px"><h3>Mapa por tipo de proceso (haz clic para ver el detalle)</h3><div class="heat2"><span></span>${FAMS.map(([k])=>`<span class="hh">${FSHORT[k]}</span>`).join('')}${cs.map(c=>`<span>${av(c,true)}</span>`+FAMS.map(([k])=>{const b=bsum(base.filter(r=>r.c.id===c.id&&FAMOF[r.o.id]===k));
+    return b.plan?`<button class="tile ${tileCls(b)}" data-pick="${c.id}|${k}" data-tip="${esc(sig(c))} · ${FSHORT[k]}\n${b.ok} cumplen de ${b.plan} revisiones">${b.pct===null?'—':b.pct+'%'}<small>${b.ok}/${b.plan}</small></button>`:`<span class="tile t-none" data-tip="No aplica">–</span>`}).join('')).join('')}</div>
+   <div class="legend2"><span class="lg"><i class="sw b-ok"></i>95% o más</span><span class="lg"><i class="sw b-exc"></i>80% a 94%</span><span class="lg"><i class="sw b-sin"></i>menos de 80%</span><span class="lg"><i class="sw" style="background:var(--nabg)"></i>sin evaluar todavía</span></div></div>`;
+  return h}
+
+
+function evalText(r){const t=r.t||{};
+  return r.st==='ok'?(t.res==='cumple'?'Cumple':r.sinlim?'Presentada (sin plazo definido)':'Dentro del plazo')
+   :r.st==='tarde'?(t.presentado&&r.limite?'Fuera de plazo ('+daysLate(r)+' días)':'Fuera de plazo')
+   :r.st==='obs'?'Observada':r.st==='vencido'?'Vencida sin datos':r.st==='porvencer'?'Por vencer':r.st==='sinplazo'?'Sin plazo definido':r.st==='na'?'No aplica':'Pendiente'}
+function resTable(orows,multi){
+  const list=[...orows].sort((a,b)=>a.c.id.localeCompare(b.c.id)||a.p.localeCompare(b.p));
+  return `<div class="tblwrap"><table class="rtab"><thead><tr>${multi?'<th>Compañía</th>':''}<th>Período</th><th>Comprobante original</th><th>Fecha original</th><th>Fecha sustitutiva</th><th>Fecha máxima</th><th>Evaluación</th><th>Evidencia</th></tr></thead><tbody>${list.map(r=>{const t=r.t||{},n=((D.evid[r.id]||{}).shots||[]).length;
+   return `<tr>${multi?`<td>${esc(sig(r.c))}</td>`:''}<td>${perLabel(r.o,r.p)}</td><td class="mono c">${esc(t.comprobante||'—')}</td><td class="c">${t.presentado?fmt(t.presentado):'—'}</td><td class="c">${t.sustitutiva?fmt(t.sustitutiva):'—'}</td><td class="c">${r.limite?fmt(r.limite):'—'}${r.pro?' ●':''}</td><td class="c"><span class="pill s-${r.st}">${evalText(r)}</span>${t.obs?`<div class="sub" style="font-size:11px;margin-top:3px">${esc(t.obs)}</div>`:''}</td><td class="c"><button class="evb" data-ev="${r.id}">${n?'📷 '+n:(S.canWrite&&asg?'Adjuntar':'—')}</button></td></tr>`}).join('')}</tbody></table></div>`}
+function vProcesos(){
+  const cs=companies();if(!cs.length)return emptyBlock();
+  S.sel=(S.sel||[]).filter(id=>D.companies[id]);if(!S.sel.length)S.sel=[cs[0].id];
+  const sel=cs.filter(c=>S.sel.includes(c.id)),rs=rows().filter(r=>S.sel.includes(r.c.id)&&(S.trim==='all'||r.trim===S.trim));
+  let h=`<div class="pagehead"><div><h2>Detalle por proceso</h2><p class="sub">Elige una o varias compañías para comparar.</p></div><div class="bar" style="margin:0"><label>Período <select id="f-trim">${optT(S.trim)}</select></label></div></div>
+   <div class="chips2">${cs.map(c=>`<button class="chip" data-selc="${c.id}" aria-pressed="${S.sel.includes(c.id)}">${av(c,true)}${esc(sig(c))}</button>`).join('')}</div>
+   <div class="subnav" style="margin-top:14px">${FAMS.map(([k,l])=>{const b=bsum(rs.filter(r=>FAMOF[r.o.id]===k)),n=b.exc+b.sin;return `<button data-fam="${k}" aria-pressed="${S.fam===k}">${l}${n?` <span class="badge">${n}</span>`:''}</button>`}).join('')}</div>${legend()}<div class="legend2" style="margin-top:6px"><span class="lg"><i class="sw sw-pro"></i>Con prórroga del SRI</span></div><div style="height:14px"></div>`;
+  const os=OBL.filter(o=>FAMOF[o.id]===S.fam&&sel.some(c=>applies(c,o)));
+  if(!os.length)return h+`<div class="card empty">Las compañías elegidas no tienen procesos de este tipo.</div>`;
+  h+=`<div class="procs">`+os.map(o=>{
+    const orows=rs.filter(r=>r.o.id===o.id),b=bsum(orows),key=o.id,open=!!S.exp[key];
+    const hdr=o.frec==='M'?'<div class="prow" style="margin-top:6px"><span></span><div class="mhdr" style="grid-template-columns:repeat(12,1fr)">'+'EFMAMJJASOND'.split('').map(x=>`<span>${x}</span>`).join('')+'</div><span></span></div>':'';
+    const strips=sel.filter(c=>applies(c,o)).map(c=>{const cr=orows.filter(r=>r.c.id===c.id).sort((a,b)=>a.p.localeCompare(b.p)),cb=bsum(cr),n=cr.length;
+      return `<div class="prow">${av(c,true)}<div class="cells" style="grid-template-columns:repeat(${n},minmax(14px,${n>6?'1fr':'30px'}))">${cr.map(r=>{const k=bucket(r.st);return `<button class="cell2 b-${k}${r.pro?' pro':''}" data-edit="${r.id}" aria-label="${esc(perLabel(o,r.p)+': '+ST[r.st])}" data-tip="${esc(perLabel(o,r.p)+'\n'+ST[r.st]+(r.limite?'\nLímite: '+fmt(r.limite):'')+(r.t&&r.t.presentado?'\nPresentado: '+fmt(r.t.presentado):'')+(r.sinlim?'\nSin fecha límite definida':'')+(r.pro?'\nPrórroga hasta '+fmt(r.pro.nueva)+' (original '+fmt(r.limOrig)+')':''))}">${k==='na'?'–':GL[k]}</button>`}).join('')}</div><span class="pcount">${cb.ok}/${cb.plan}</span></div>`}).join('');
+    let det='';
+    if(open){
+      const ex=orows.filter(r=>['tarde','obs','vencido'].includes(r.st)),ck='proc-'+sel[0].id+'-'+o.id+'-'+S.ej;
+      det=`<div class="pdet"><b>Resultados</b>${resTable(orows,sel.length>1)}${orows.some(r=>r.sinlim)?`<p class="sub">${orows.filter(r=>r.sinlim).length} presentadas sin fecha límite definida: no se evaluó si fueron oportunas.</p>`:''}
+       ${sel.length===1?`<label class="field"><span>Conclusión del auditor (${esc(sig(sel[0]))})</span><textarea id="pc-${o.id}" ${S.canWrite?'':'disabled'}>${esc((D.reports[ck]||{}).texto||'')}</textarea></label><div class="bar" style="margin:8px 0 0"><button class="btn sm" data-act="save-proc" data-oid="${o.id}" data-key="${ck}" ${S.canWrite?'':'disabled'}>Guardar conclusión</button><button class="btn sm" data-act="review-proc" data-oid="${o.id}">Revisar pendientes de este proceso</button></div>`:`<p class="sub">Elige una sola compañía para escribir la conclusión.</p><button class="btn sm" data-act="review-proc" data-oid="${o.id}">Revisar pendientes de este proceso</button>`}</div>`}
+    return `<div class="proc${open?' wide':''}"><div class="ph"><div><span class="tag">${o.id}</span> <span class="sub">${FREC[o.frec]}</span><h3>${esc(o.n)}</h3></div><div class="pbig">${b.pct===null?'—':b.pct+'%'}<small>cumplen</small></div></div>${hdr}${strips}<div class="bar" style="margin:12px 0 0"><button class="btn sm" data-exp="${key}">${open?'Ocultar resultados':'Ver resultados'}</button></div>${det}</div>`}).join('')+`</div><p class="sub" style="margin-top:14px">Haz clic en un cuadro para ver o editar esa revisión.</p>`;
+  return h}
+
+function vInformes(){
+  const subs=[['informe','Informe'],['hallazgos','Hallazgos'],['revisiones','Todas las revisiones'],['base','Base del SRI']];
+  const v={informe:vReportes,hallazgos:vHallazgos,revisiones:vPrograma,base:vBase}[S.sub]||vReportes;
+  return `<div class="subnav">${subs.map(([k,l])=>`<button data-sub="${k}" aria-pressed="${S.sub===k}">${l}</button>`).join('')}</div>`+v()}
+function vTrabajo(){
+  const nq=queue(true).length;
+  return `<div class="subnav">${[['cargar','Cargar datos'],['revisar','Revisar pendientes']].map(([k,l])=>`<button data-work="${k}" aria-pressed="${S.work===k}">${l}${k==='revisar'&&nq?` <span class="badge">${nq}</span>`:''}</button>`).join('')}</div>`+(S.work==='revisar'?vRevisar():vCargar())}
+
+// ----- Siguiente pendiente
+function vRevisar(){
+  const q=queue();let cur=S.focus?q.find(x=>x.r.id===S.focus):null;if(!cur)cur=q[0];
+  let h=scopeBar();
+  if(!cur)return h+`<div class="panel empty"><b>Todo al día.</b><br>No hay revisiones pendientes para este filtro.</div><div class="bar" style="justify-content:center"><button class="btn pri" data-act="go-load">Cargar más datos</button><button class="btn" data-act="go-results">Ver resultados</button></div>`;
+  S.focus=cur.r.id;const r=cur.r,k=cur.k,t=r.t||{},ro=S.canWrite?'':'disabled';
+  const facts=`Plazo: <b>${r.limite?fmt(r.limite):'sin definir'}</b> · Presentado: <b>${fmt(t.presentado)}</b>${t.comprobante?` · Comprobante <span class="mono">${esc(t.comprobante)}</span>`:''}`;
+  const obs=`<label class="field full"><span>Comentario (opcional)</span><textarea id="rv-obs" ${ro}>${esc(t.obs||'')}</textarea></label>`;
+  let body='';
+  if(k==='tarde')body=`<div class="banner bad">Se presentó el ${fmt(t.presentado)} y el plazo era el ${fmt(r.limite)}: ${daysLate(r)} días tarde.</div>
+    <div class="grid2"><label class="field full"><span>¿Por qué se presentó tarde?</span><textarea id="rv-causa" ${ro}>${esc(t.causa||'')}</textarea></label>
+    <div class="field full"><span>¿Es razonable esa causa?</span><div class="radios">${[['razonable','Razonable'],['no_razonable','No razonable']].map(([v,l])=>`<label><input type="radio" name="rv-razon" value="${v}" ${t.razon===v?'checked':''} ${ro}> ${l}</label>`).join('')}</div></div>${obs}
+    <details class="field full"><summary class="sub" style="cursor:pointer">¿El SRI otorgó una prórroga?</summary><div class="grid2" style="margin-top:8px"><label class="field"><span>Nueva fecha límite</span><input type="date" id="rv-pnew" ${ro}></label><label class="field"><span>Referencia (resolución u oficio)</span><input type="text" id="rv-pref" ${ro}></label><div class="bar full" style="grid-column:1/-1"><button class="btn sm" data-act="review-pro" ${ro}>Aplicar prórroga</button></div></div></details></div>`;
+  else if(k==='revision')body=`<div class="banner info">Esta revisión se cargó del SRI y falta tu confirmación. ${facts}</div><div class="grid2">${obs}</div>`;
+  else if(k==='vencido')body=`<div class="banner warn">El plazo venció el ${fmt(r.limite)} y no hay una presentación registrada. Puedes cargar la tabla del SRI o anotarla aquí.</div>
+    <div class="grid2"><label class="field"><span>Fecha de presentación</span><input type="date" id="rv-fecha" ${ro}></label><label class="field"><span>Nº de comprobante</span><input type="text" id="rv-comp" class="mono" ${ro}></label>
+    <label class="field full"><span>Evidencia (enlace o ubicación)</span><input type="text" id="rv-evi" value="${esc(t.evidencia||'')}" ${ro}></label>${obs}</div>`;
+  else if(k==='sinplazo')body=`<div class="banner warn">No hay fecha límite para esta revisión. ${facts}</div>
+    <div class="grid2"><label class="field"><span>Fecha límite</span><input type="date" id="rv-limite" ${ro}></label>${obs}</div>`;
+  else body=`${r.o.id==='FIN16'?fin16Block(r):''}<div class="banner info">Esta revisión no tiene fecha. Marca el resultado.</div>
+    <div class="grid2"><div class="field full"><span>Resultado</span><div class="radios">${[['cumple','Cumple'],['observado','Observado'],['incumple','No cumple']].map(([v,l])=>`<label><input type="radio" name="rv-res" value="${v}" ${t.res===v?'checked':''} ${ro}> ${l}</label>`).join('')}</div></div>
+    <label class="field full"><span>Evidencia (enlace o ubicación)</span><input type="text" id="rv-evi" value="${esc(t.evidencia||'')}" ${ro}></label>${obs}</div>`;
+  const naBtn=(k==='vencido'||k==='sinfecha')?`<button class="btn" data-act="review-na" ${ro}>No aplica en este período</button>`:'';
+  return h+`<div class="sub" style="margin-bottom:8px">Pendiente ${q.indexOf(cur)+1} de ${q.length}</div>
+   <div class="panel"><div class="sub mono">${r.o.id} · ${FREC[r.o.frec]}</div><h2>${esc(r.o.n)}</h2><div class="sub">${esc(r.c.nombre)} · ${perLabel(r.o,r.p)}</div>${body}
+   <div class="bar" style="margin-top:16px"><button class="btn pri bigbtn" data-act="review-save" ${ro}>${k==='revision'?'Dar por revisada y seguir':'Guardar y seguir'}</button>${naBtn}<button class="btn" data-act="review-skip">Saltar por ahora</button></div></div>`}
+async function reviewSave(){
+  const r=rows().find(x=>x.id===S.focus);if(!r)return;const k=needKind(r),t=r.t||{};
+  const g=id=>{const e=$('#'+id);return e?e.value.trim():''};
+  const rec={...t};delete rec.id;delete rec.por;delete rec.ts;Object.assign(rec,{cid:r.c.id,oid:r.o.id,per:r.p,ej:S.ej});
+  if(g('rv-fecha'))rec.presentado=g('rv-fecha');if(g('rv-comp'))rec.comprobante=g('rv-comp');if(g('rv-evi'))rec.evidencia=g('rv-evi');
+  if(g('rv-limite'))rec.limite=g('rv-limite');if(g('rv-obs'))rec.obs=g('rv-obs');if(g('rv-causa'))rec.causa=g('rv-causa');
+  const rz=document.querySelector('input[name=rv-razon]:checked');if(rz)rec.razon=rz.value;
+  const rs=document.querySelector('input[name=rv-res]:checked');if(rs)rec.res=rs.value;
+  if(k==='tarde'&&!(rec.causa&&rec.razon))return toast('Escribe la causa y elige si es razonable');
+  if(k==='vencido'&&!rec.presentado)return toast('Falta la fecha de presentación, o usa «No aplica en este período»');
+  if(k==='sinfecha'&&!rec.res)return toast('Elige el resultado');
+  if(k==='sinplazo'&&!rec.limite)return toast('Falta la fecha límite');
+  rec.estado='concluido';Object.keys(rec).forEach(x=>rec[x]===null&&delete rec[x]);
+  if(await put('tests',r.id,rec)){D.tests[r.id]={...rec,id:r.id};D._v++;S.focus=null;toast('Guardado');render()}}
+async function reviewNa(){
+  const r=rows().find(x=>x.id===S.focus);if(!r)return;const t=r.t||{},e=$('#rv-obs');
+  const rec={...t,cid:r.c.id,oid:r.o.id,per:r.p,ej:S.ej,estado:'na',obs:(e&&e.value.trim())||t.obs||'Marcada como no aplica en este período.'};delete rec.id;delete rec.por;delete rec.ts;
+  if(await put('tests',r.id,rec)){D.tests[r.id]={...rec,id:r.id};D._v++;S.focus=null;toast('Marcada como no aplica');render()}}
+
+// ----- Carga guiada
+function promptFor(c){const r=c.ruc||'(completar)',n=c.nombre.replace(/\s*\([A-Z]+\)\s*$/,'');
+  return `Usa el skill sri-cumplimiento: RUC=${r}; COMPANIA=${n}; ANIO=${S.ej}; ALCANCE=TODO.\nHaz en una sola ejecución la extracción de las declaraciones y de los anexos y entrégamelos en UNA SOLA tabla, dentro de un único bloque de código, con el encabezado #SRI como primera línea. No presentes ni descargues nada.`}
+async function copyPrompt(){const c=D.companies[($('#l-cid')||{}).value];if(!c)return toast('Elige primero la compañía');toast(await copyText(promptFor(c))?'Instrucción copiada. Pégala en el asistente del SRI.':'No se pudo copiar')}
+function vCargar(){
+  if(!companies().length)return emptyBlock();
+  const L=S.load,cur=L.step==='saving'||L.step==='done'?3:L.step;
+  let h=`<div class="steps">${['Compañía','Pegar la tabla','Confirmar'].map((x,i)=>`<span class="${i+1===cur?'on':i+1<cur?'done':''}"><b>${i+1}</b>${x}</span>`).join('')}</div>`;
+  if(L.step===1){
+    const sel=L.cid||(S.cid!=='all'?S.cid:companies()[0].id);
+    return h+`<div class="panel"><h2>¿De qué compañía es la información?</h2><label class="field" style="max-width:520px;margin-top:12px"><span>Compañía</span><select id="l-cid">${optC(sel,false)}</select></label>
+     <details style="margin-top:14px"><summary class="sub" style="cursor:pointer">¿Todavía no tienes la tabla del SRI?</summary><p class="sub">Copia esta instrucción y pégala en el asistente del navegador (con la sesión del SRI abierta de esa compañía). Te devolverá una sola tabla, con declaraciones y anexos, lista para pegar aquí.</p><button class="btn sm" data-act="copy-prompt">Copiar instrucción para el asistente del SRI</button></details>
+     <div class="bar" style="margin-top:16px"><button class="btn pri bigbtn" data-act="load-next">Continuar</button></div></div>`}
+  if(L.step===2)return h+`<div class="panel"><h2>Pega la tabla del SRI</h2><p class="sub">Es una sola tabla con las declaraciones y los anexos juntos. Pégala completa, una vez.</p>
+     ${L.err?`<div class="banner bad"><b>No se pudo leer la tabla</b><div>${esc(L.err)}</div>${L.diag?`<div class="sub mono" style="white-space:pre-wrap;margin-top:6px;word-break:break-all">${esc(L.diag)}</div>`:''}</div>`:''}
+     <textarea id="l-raw" class="mono tall" placeholder="Pega aquí lo que copió el asistente del SRI…">${esc(L.raw)}</textarea>
+     <div class="bar" style="margin-top:12px"><button class="btn" data-act="load-back">Atrás</button><button class="btn pri bigbtn" data-act="load-read">Leer la tabla</button></div></div>`;
+  if(L.step==='saving')return h+`<div class="panel"><h2>Guardando…</h2><p class="sub" id="l-progtxt">${L.prog} de ${L.total}</p><div class="prog"><i id="l-progbar" style="width:${L.total?Math.round(100*L.prog/L.total):0}%"></i></div><p class="sub">No cierres esta pestaña hasta que termine.</p></div>`;
+  if(L.step==='done'){const d=L.done||{},q=queue();
+    return h+`<div class="panel"><h2>Listo</h2><ul class="list"><li><b>${d.normal}</b> revisiones normales guardadas.</li>${d.sust?`<li><b>${d.sust}</b> sustitutivas nuevas añadidas a períodos ya revisados (su revisión anterior no se tocó).</li>`:''}${d.exc?`<li><b>${d.exc}</b> excepciones guardadas para revisar.</li>`:''}<li><b>${d.decl}</b> declaraciones registradas en la base del SRI.</li></ul>
+     <div class="bar" style="margin-top:16px">${q.length?`<button class="btn pri bigbtn" data-act="go-review">Revisar lo pendiente (${q.length})</button>`:''}<button class="btn" data-act="load-again">Cargar otra tabla</button><button class="btn" data-view="inicio">Ir al inicio</button></div></div>`}
+  const R=L.res,incl=R.exc.filter(x=>!L.skip[x.item.id]).length,nNew=R.normal.filter(x=>!x.unchanged).length,nOld=R.normal.length-nNew;
+  if(R.note)h+=`<div class="banner info">${esc(R.note)}</div>`;
+  h+=R.verified?`<div class="banner" style="background:var(--okbg);color:var(--ok)">✓ Verificada: el RUC ${esc(R.hdr.ruc)} coincide con ${esc(sig(R.c))} · año ${R.year} · ${R.docs.length} registros</div>`:`<div class="banner bad"><b>Revisa antes de guardar</b><ul class="list">${R.warns.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
+  h+=`<div class="panel"><h2>Esto es lo que leí</h2><p style="font-size:16px;margin:6px 0">${R.docs.length} filas de ${R.kind} de <b>${esc(R.c.nombre)}</b></p>
+   <ul class="list"><li><b>${R.normal.length}</b> revisiones cumplen el plazo${nOld?` (${nOld} ya estaban guardadas: no se tocan)`:''}. Solo se guardan las nuevas.</li>${R.sust.length?`<li><b>${R.sust.length}</b> sustitutivas nuevas de períodos ya revisados: se añaden sin cambiar la revisión anterior.</li>`:''}${R.sd?`<li><b>${R.sd}</b> informativas del ISD: solo estadística, sin plazo.</li>`:''}<li><b>${R.exc.length}</b> ${R.exc.length===1?'excepción necesita':'excepciones necesitan'} tu confirmación.</li></ul>${R.byOblig.length?`<p class="sub" style="margin:10px 0 0">Por proceso: ${R.byOblig.map(([k,n])=>`<span class="tag">${k} · ${n}</span>`).join(' ')}</p>`:'<p class="sub" style="margin:10px 0 0">Ningún proceso del programa quedó identificado en esta tabla.</p>'}</div>`;
+  if(R.exc.length)h+=`<div class="panel"><h3>Excepciones: marca las que quieres guardar</h3>${R.exc.map(x=>`<label class="exc"><input type="checkbox" data-inc="${x.item.id}" ${L.skip[x.item.id]?'':'checked'}><span><b>${x.o.id} ${esc(x.o.n)}</b> · ${perLabel(x.o,x.item.per)}<br><span class="sub">${esc(x.texto)}</span></span></label>`).join('')}<p class="sub">Las que guardes quedan en «Revisar pendientes» para que registres causa y razonabilidad.</p></div>`;
+  const notes=[];
+  if(R.multas.length)notes.push(`${R.multas.length} multa(s) del SRI quedan registradas y se muestran en FIN.16.`);
+  if(R.sin.length)notes.push(`${R.sin.length} fila(s) sin clasificar (${R.sinNames.map(esc).join('; ')}): se guardan en la base pero no generan revisión.`);
+  if(R.year&&R.year!==S.ej)notes.push(`Esta tabla es del ejercicio ${R.year}. Al guardar, la app cambia al ejercicio ${R.year}.`);
+  if(R.sinlim)notes.push(`${R.sinlim} revisión(es) no tienen fecha límite definida: se registran como presentadas. Define las fechas en Ajustes para evaluar si fueron oportunas.`);
+  if(R.rev.length)notes.push(`${R.rev.length} excepción(es) ya estaban revisadas con los mismos datos: no se tocan.`);
+  R.info.forEach(x=>notes.push(x.kind==='noencaja'?`No pude ubicar ${esc(x.texto)} en el calendario de esa obligación. Si la compañía declara con otra frecuencia (por ejemplo semestral), avísame para ajustarlo.`:`No se guardará ${esc(x.texto)}: no aplica a esta compañía (puedes cambiarlo en Ajustes).`));
+  if(notes.length)h+=`<div class="banner info">${notes.map(n=>`<div>${n}</div>`).join('')}</div>`;
+  if(!R.verified)h+=`<div class="panel" style="border-color:var(--g-sin)"><label class="chk" style="font-size:15px;font-weight:600"><input type="checkbox" data-ack ${L.ack?'checked':''}> Confirmo que esta tabla es de ${esc(sig(R.c))}${R.year?' y del año '+R.year:''}</label><p class="sub" style="margin:6px 0 0">${L.ack?'Listo: ya puedes guardar.':'Marca esta casilla para poder guardar: los avisos de arriba indican qué no se pudo verificar.'}</p></div>`;
+  return h+`<div class="bar"><button class="btn" data-act="load-back">Atrás</button><button class="btn pri bigbtn" data-act="load-confirm" ${S.canWrite&&(R.verified||L.ack)?'':'disabled'}>Confirmar y guardar${nNew+incl+R.sust.length?` (${nNew+incl+R.sust.length} revisiones)`:''}</button></div>`}
+
+function splitHeader(raw){
+  const lines=String(raw||'').replace(/^﻿/,'').split(/\r?\n/);let i=0;while(i<lines.length&&!lines[i].trim())i++;
+  const f=(lines[i]||'').trim();if(!/^#SRI\b/i.test(f))return{hdr:null,body:raw};
+  const kv={};f.replace(/^#SRI\b/i,'').split(';').forEach(x=>{const m=x.match(/^\s*([^=]+?)\s*=\s*(.*?)\s*$/);if(m)kv[norm(m[1]).replace(/\s+/g,'_').toLowerCase()]=m[2]});
+  return{hdr:{ruc:(kv.ruc||'').replace(/\D/g,''),comp:kv.compania||'',anio:(kv.anio||kv.ano||'').replace(/\D/g,''),tabla:norm(kv.tabla||''),registros:(kv.registros||'').replace(/\D/g,''),regD:(kv.registros_declaraciones||'').replace(/\D/g,''),regA:(kv.registros_anexos||'').replace(/\D/g,'')},body:lines.slice(i+1).join('\n')}}
+function dateSanity(docs){
+  const key=d=>d.anx?['A',+d.serie]:['D',+String(d.serie).slice(-10)],refs={A:[],D:[]},seen=new Set(),ok=d=>d.fd&&/^\d+$/.test(String(d.serie)),day=x=>Date.parse(x+'T00:00:00Z')/864e5;
+  const add=d=>{if(!ok(d))return;const id=did(d);if(seen.has(id))return;seen.add(id);const[k,n]=key(d);refs[k].push({n,t:day(d.fd),id})};
+  docs.forEach(add);Object.values(D.decl).forEach(add);
+  const TH={A:60000,D:3e6},out=[];
+  docs.forEach(d=>{if(!ok(d))return;const[k,n]=key(d),t=day(d.fd),me=did(d);
+    const near=refs[k].filter(x=>x.id!==me&&Math.abs(x.n-n)<=TH[k]).sort((a,b)=>Math.abs(a.n-n)-Math.abs(b.n-n)).slice(0,4);
+    if(near.length>=2){const ts=near.map(x=>x.t).sort((a,b)=>a-b),med=(ts[Math.floor((ts.length-1)/2)]+ts[Math.ceil((ts.length-1)/2)])/2;
+      if(Math.abs(t-med)>15)out.push({serie:d.serie,fd:d.fd,med:new Date(med*864e5).toISOString().slice(0,10)})}});
+  return out}
+function analyze(cid,raw){
+  const c=D.companies[cid];if(!c)return{error:'Elige la compañía'};
+  const nh=(String(raw).match(/^\s*#SRI\b/gim)||[]).length;
+  let merged=null;
+  if(nh>1){merged=mergeBlocks(raw);if(merged.error)return{error:merged.error};raw=merged.text}
+  const sp=splitHeader(raw),hdr=sp.hdr;raw=sp.body;
+  const uni=isUnified(raw);
+  if(!uni){const bl=bodyLines(raw);if(bl.slice(1).some(l=>/informante/i.test(l)&&/anexo/i.test(l))||(!isAnexo(raw)&&bl.some(l=>/\bATS\b/.test(l)&&/\b(CARGA DEFINITIVA|SUSTITUIDA)\b/.test(l))))return{error:'Esta carga mezcla declaraciones con anexos. Pega una sola tabla a la vez: primero las declaraciones y después, en otra carga, los anexos.',diag:diagText(raw)}}
+  const docs=docsFromText(cid,raw);
+  if(!docs.length)return{error:'No pude leer filas de esta tabla. Revisa que sea la tabla del SRI, con la serie del comprobante y el tipo de obligación en cada fila.',diag:diagText(raw)};
+  const kind0=uni?'declaraciones y anexos':isAnexo(raw)?'anexos':'declaraciones',warns=[],years=[...new Set(docs.map(d=>d.ej).filter(Boolean))].sort();
+  if(hdr){
+    if(hdr.tabla&&!uni&&!((hdr.tabla.startsWith('ANEXO')&&kind0==='anexos')||(hdr.tabla.startsWith('DECLARACION')&&kind0==='declaraciones')))return{error:'El encabezado dice que la tabla es de '+hdr.tabla.toLowerCase()+', pero el contenido parece de '+kind0+'.'};
+    if(hdr.ruc){if(c.ruc){if(hdr.ruc!==String(c.ruc).replace(/\D/g,''))return{error:'El encabezado de la tabla es del RUC '+hdr.ruc+'. La compañía elegida ('+sig(c)+') tiene el RUC '+c.ruc+'. Revisa la compañía.'}}else warns.push('La compañía '+sig(c)+' no tiene RUC en Ajustes, así que no pude compararlo con el de la tabla ('+hdr.ruc+').')}else warns.push('El encabezado no trae el RUC.');
+    if(hdr.anio){const bad=years.filter(y=>y!==+hdr.anio);if(bad.length)return{error:'El encabezado dice año '+hdr.anio+', pero la tabla tiene filas de '+bad.join(', ')+'. No se mezclan años: carga cada año por separado.'}}else warns.push('El encabezado no trae el año.');
+    if(uni){const u=parseUnified(raw);if(hdr.regD&&+hdr.regD!==u.decl.length)warns.push('El encabezado dice '+hdr.regD+' declaraciones y leí '+u.decl.length+'. Puede faltar alguna fila.');if(hdr.regA&&+hdr.regA!==u.anx.length)warns.push('El encabezado dice '+hdr.regA+' anexos y leí '+u.anx.length+'. Puede faltar alguna fila.');if(hdr.tabla&&hdr.tabla!=='UNIFICADA')warns.push('El encabezado no dice TABLA=UNIFICADA.')}
+    else if(hdr.registros&&+hdr.registros!==docs.length)warns.push('El encabezado dice '+hdr.registros+' registros y leí '+docs.length+'. Puede faltar alguna fila.')
+  }else{
+    warns.push('La tabla no trae el encabezado con el RUC y el año (#SRI RUC=…; ANIO=…). No puedo comprobar que sea de la compañía y del año correctos.');
+    if(years.length>1)warns.push('La tabla mezcla filas de varios años ('+years.join(', ')+').')
+  }
+  {const sus=dateSanity(docs);sus.slice(0,5).forEach(x=>warns.push('Fecha dudosa: el comprobante '+x.serie+' figura con fecha '+fmt(x.fd)+', pero los comprobantes cercanos son de '+fmt(x.med)+'. Verifica la fecha en el SRI.'));if(sus.length>5)warns.push('Hay '+(sus.length-5)+' fechas dudosas más.')}
+  if(merged){if(merged.expD&&merged.expD!==merged.nd)warns.push('Los encabezados decían '+merged.expD+' declaraciones y leí '+merged.nd+'.');if(merged.expA&&merged.expA!==merged.na)warns.push('Los encabezados decían '+merged.expA+' anexos y leí '+merged.na+'.')}
+  if(isAnexo(raw)&&c.ruc){const rucs=[...new Set(parseAnexos(raw).map(r=>r.ruc).filter(Boolean))].filter(x=>x!==c.ruc);if(rucs.length)return{error:'La tabla de anexos es del RUC '+rucs.join(', ')+' y la compañía elegida tiene el RUC '+c.ruc+'. Revisa la compañía.'}}
+  const G={};docs.filter(d=>/^FIN\d\d$/.test(d.cat)&&d.pk).forEach(d=>{const k=d.cat+'|'+d.pk;(G[k]=G[k]||[]).push(d)});
+  const items=[];
+  for(const [k,g] of Object.entries(G)){const[cat,pk]=k.split('|');
+    const orig=g.filter(d=>d.tp==='Original').sort((a,b)=>a.fd.localeCompare(b.fd)),sus=g.filter(d=>d.tp!=='Original').sort((a,b)=>a.fd.localeCompare(b.fd));
+    if(!orig.length)continue;const last=orig[orig.length-1];
+    items.push({id:cid+'__'+cat+'__'+pk,cid,oid:cat,per:pk,ej:+pk.slice(0,4),presentado:last.fd||null,sustitutiva:sus.length?sus[sus.length-1].fd:null,limite:last.fv||null,comprobante:orig.map(d=>d.serie).join(', '),
+      obs:sus.length?(last.anx?'Observación (no es incumplimiento): '+sus.length+' carga(s) posterior(es) a la original, la última el '+sus[sus.length-1].fd+'. Secuenciales: '+sus.map(d=>d.serie).join(', ')+'.':sus.length+' sustitutiva(s): '+sus.map(d=>d.serie).join(', ')):''})}
+  const ov={};items.forEach(it=>{ov[it.id]={limite:it.limite}});
+  const normal=[],exc=[],info=[],rev=[],sust=[];
+  for(const it of items){const o=OB[it.oid];
+    if(!o||!applies(c,o)){info.push({kind:'noaplica',texto:(o?o.id+' '+o.n:it.oid)+' · '+(o?perLabel(o,it.per):it.per)});continue}
+    if(o.frec!=='E'&&!periodsOf(o,it.ej,cid).includes(it.per)){info.push({kind:'noencaja',texto:o.id+' '+o.n+' · período «'+it.per+'»'});continue}
+    const prev=D.tests[it.id],tipos=[],txt=[];let lim=it.limite||limiteCalc(o,c,it.per,prev,ov);{const pr=prorrogaFor(cid,it.oid,it.per);if(pr&&(!lim||pr.nueva>lim))lim=pr.nueva}
+    if(prev&&prev.estado==='concluido'&&prev.presentado===it.presentado&&(!it.comprobante||!prev.comprobante||prev.comprobante===it.comprobante)&&it.sustitutiva&&prev.sustitutiva!==it.sustitutiva){it.soloSust=true;sust.push({item:it,o});continue}
+    if(prev&&prev.estado==='concluido'&&((prev.comprobante&&it.comprobante&&prev.comprobante!==it.comprobante)||(prev.presentado&&it.presentado&&prev.presentado!==it.presentado))){tipos.push('difiere');txt.push('Ya había un registro distinto: antes '+(prev.presentado?fmt(prev.presentado):'sin fecha')+(prev.comprobante?' (comprobante '+prev.comprobante+')':'')+', ahora '+fmt(it.presentado)+'.')}
+    if(!lim){it.sinlim=true}
+    else if(it.presentado>lim){const dd=Math.round((new Date(it.presentado)-new Date(lim))/864e5);tipos.push('tarde');txt.push('Presentada el '+fmt(it.presentado)+'; el plazo era el '+fmt(lim)+' ('+dd+' días tarde).')}
+    if(it.sinlim)it.obs=(it.obs?it.obs+' ':'')+'Presentado sin fecha límite definida: no se evaluó la oportunidad.';
+    if(tipos.length){const same=prev&&prev.estado==='concluido'&&prev.presentado===it.presentado&&(!it.sustitutiva||prev.sustitutiva===it.sustitutiva)&&(!it.comprobante||prev.comprobante===it.comprobante)&&(!it.limite||prev.limite===it.limite);
+      if(same&&!tipos.includes('difiere'))rev.push({item:it,o});else exc.push({item:it,o,tipos,texto:txt.join(' ')});continue}
+    it.unchanged=!!prev&&prev.estado==='concluido'&&prev.presentado===it.presentado&&(!it.sustitutiva||prev.sustitutiva===it.sustitutiva)&&(!it.comprobante||prev.comprobante===it.comprobante)&&(!it.limite||prev.limite===it.limite);
+    normal.push(it)}
+  const sin=docs.filter(d=>!d.cat),cnt={};[...normal,...exc.map(x=>x.item),...rev.map(x=>x.item)].forEach(it=>{cnt[it.oid]=(cnt[it.oid]||0)+1});
+  return{c,docs,kind:kind0,hdr,warns,note:merged?merged.note:'',sinlim:normal.filter(x=>x.sinlim).length,byOblig:Object.entries(cnt).sort(),verified:!!hdr&&!warns.length,year:(hdr&&hdr.anio)?+hdr.anio:(years.length===1?years[0]:null),normal,exc,rev,sust,info,sd:docs.filter(d=>d.cat==='SD').length,multas:docs.filter(d=>d.cat==='MULTA'),sin,sinNames:[...new Set(sin.map(d=>d.to))]}}
+function testRec(it,prev,estado){
+  const rec={...prev,cid:it.cid,oid:it.oid,per:it.per,ej:it.ej,presentado:it.presentado||prev.presentado||null,sustitutiva:it.sustitutiva||prev.sustitutiva||null,limite:it.limite||prev.limite||null,
+    comprobante:it.comprobante||prev.comprobante||null,evidencia:prev.evidencia||'SRI en Línea',obs:prev.obs||it.obs||null,estado};
+  delete rec.id;delete rec.por;delete rec.ts;Object.keys(rec).forEach(k=>rec[k]===null&&delete rec[k]);return rec}
+async function putMany(W,onProg){
+  let i=0,done=0,fail=false;
+  const worker=async()=>{while(!fail){const k=i++;if(k>=W.length)return;const[c,id,d]=W[k];
+    if(!(await put(c,id,d))){fail=true;return}
+    if(c==='tests')D.tests[id]={...d,id};if(c==='decl')D.decl[id]={...d,id};done++;onProg(done)}};
+  await Promise.all(Array.from({length:6},worker));D._v++;return !fail}
+async function loadConfirm(){
+  const L=S.load,R=L.res,W=[];
+  R.docs.forEach(d=>{const e=D.decl[did(d)];if(e&&e.fd===d.fd&&e.estado===d.estado&&e.cat===d.cat&&e.tp===d.tp)return;W.push(['decl',did(d),d])});
+  const nd=W.length;let nn=0,ne=0;
+  R.normal.forEach(it=>{if(!it.unchanged){W.push(['tests',it.id,testRec(it,D.tests[it.id]||{},'concluido')]);nn++}});
+  let ns=0;R.sust.forEach(x=>{const pv=D.tests[x.item.id]||{};W.push(['tests',x.item.id,{...testRec(x.item,pv,pv.estado),obs:x.item.obs||pv.obs||undefined}]);ns++});
+  R.exc.forEach(x=>{if(L.skip[x.item.id])return;W.push(['tests',x.item.id,testRec(x.item,D.tests[x.item.id]||{},'en_revision')]);ne++});
+  L.step='saving';L.total=W.length;L.prog=0;render();
+  const ok=await putMany(W,n=>{L.prog=n;const b=$('#l-progbar'),t=$('#l-progtxt');if(b)b.style.width=Math.round(100*n/L.total)+'%';if(t)t.textContent=trS(n+' de '+L.total)});
+  if(!ok){L.step=3;render();return toast('Se detuvo el guardado. Revisa los permisos e inténtalo de nuevo.')}
+  {const m={cid:R.c.id,sigla:sig(R.c),nd,nn,ne,ns};if(await put('reports','meta-ultima-carga',m)){D.reports['meta-ultima-carga']={...m,id:'meta-ultima-carga',ts:new Date().toISOString()}}}
+  L.done={normal:nn,exc:ne,decl:nd,sust:ns};L.step='done';if(R.year&&S.ej!==R.year){S.ej=R.year;S.trim=defTrim();fillEj()}render()}
+
+async function newActs(act,a){
+  switch(act){
+    case 'go-load':resetLoad();S.view='trabajo';S.work='cargar';save();render();return true;
+    case 'go-review':S.view='trabajo';S.work='revisar';S.focus=null;save();render();return true;
+    case 'go-results':S.view='informes';save();render();return true;
+    case 'save-proc':{const e=$('#pc-'+a.dataset.oid);if(await put('reports',a.dataset.key,{texto:e?e.value:''}))toast('Conclusión guardada');return true}
+    case 'review-proc':{const oid=a.dataset.oid,x=queue(true).find(q=>q.r.o.id===oid&&S.sel.includes(q.r.c.id));if(!x){toast('No hay pendientes en este proceso');return true}S.view='trabajo';S.work='revisar';S.cid='all';S.focus=x.r.id;render();return true}
+    case 'load-next':{const v=($('#l-cid')||{}).value;if(!v){toast('Elige la compañía');return true}S.load.cid=v;S.load.step=2;render();return true}
+    case 'load-back':S.load.step=S.load.step===3?2:1;render();return true;
+    case 'load-read':{S.load.raw=($('#l-raw')||{}).value||'';const res=analyze(S.load.cid,S.load.raw);if(res.error){S.load.err=res.error;S.load.diag=res.diag||'';render();return true}S.load.err='';S.load.diag='';S.load.res=res;S.load.skip={};S.load.ack=false;S.load.step=3;render();return true}
+    case 'load-confirm':loadConfirm();return true;
+    case 'load-again':S.load.step=2;S.load.raw='';S.load.res=null;render();return true;
+    case 'copy-prompt':copyPrompt();return true;
+    case 'review-save':reviewSave();return true;
+    case 'review-skip':S.skipped.push(S.focus);S.focus=null;render();return true;
+    case 'review-na':reviewNa();return true;
+    case 'add-fer':{const f=($('#fe-f')||{}).value,n=(($('#fe-n')||{}).value||'').trim();if(!f){toast('Elige la fecha');return true}
+      const doc={fecha:f,nombre:n||'Feriado'};if(await put('feriados',f,doc)){D.feriados[f]={...doc,id:f};D._v++;render();toast('Feriado agregado')}return true}
+    case 'del-fer':{const f=a.dataset.f,h=holidays()[f];if(!h)return true;
+      if(h.base){const doc={fecha:f,off:true};if(await put('feriados',f,doc)){D.feriados[f]={...doc,id:f};D._v++;render();toast('Feriado quitado')}}
+      else{await del('feriados',f);delete D.feriados[f];D._v++;render();toast('Feriado quitado')}return true}
+    case 'add-pro':{const g=id=>($('#'+id)||{value:''}).value.trim(),nueva=g('pr-new');if(!nueva){toast('Elige la nueva fecha límite');return true}
+      const id='pr'+Date.now().toString(36),doc={cid:g('pr-cid')||'all',oid:g('pr-oid')||'all',per:g('pr-per'),ej:S.ej,nueva,ref:g('pr-ref'),motivo:g('pr-mot')};
+      if(await put('prorrogas',id,doc)){D.prorrogas[id]={...doc,id};D._v++;render();toast('Prórroga registrada')}return true}
+    case 'del-pro-id':{await del('prorrogas',a.dataset.id);delete D.prorrogas[a.dataset.id];D._v++;render();toast('Prórroga eliminada');return true}
+    case 'save-pro':{const r=rows().find(x=>x.id===S.drawer);if(!r)return true;const g=id=>($('#'+id)||{value:''}).value.trim(),nueva=g('e-pnew');
+      if(!nueva){toast('Elige la nueva fecha límite');return true}
+      if(r.limOrig&&nueva<=r.limOrig){toast('La nueva fecha debe ser posterior a la fecha límite original ('+fmt(r.limOrig)+')');return true}
+      const doc={cid:r.c.id,oid:r.o.id,per:r.p,ej:+r.p.slice(0,4),nueva,ref:g('e-pref'),motivo:g('e-pmot')};
+      if(await put('prorrogas',r.id,doc)){D.prorrogas[r.id]={...doc,id:r.id};D._v++;render();toast('Prórroga registrada')}return true}
+    case 'del-pro':{const r=rows().find(x=>x.id===S.drawer);if(!r)return true;await del('prorrogas',r.id);delete D.prorrogas[r.id];D._v++;render();toast('Prórroga eliminada');return true}
+    case 'review-pro':{const r=rows().find(x=>x.id===S.focus);if(!r)return true;const g=id=>($('#'+id)||{value:''}).value.trim(),nueva=g('rv-pnew');
+      if(!nueva){toast('Elige la nueva fecha límite');return true}
+      if(r.limOrig&&nueva<=r.limOrig){toast('La nueva fecha debe ser posterior a la fecha límite original ('+fmt(r.limOrig)+')');return true}
+      const doc={cid:r.c.id,oid:r.o.id,per:r.p,ej:+r.p.slice(0,4),nueva,ref:g('rv-pref'),motivo:''};
+      if(await put('prorrogas',r.id,doc)){D.prorrogas[r.id]={...doc,id:r.id};D._v++;S.focus=null;render();toast('Prórroga registrada')}return true}}
+  return false}
+
+(function(){const tip=$('#tip');let cur=null;
+  const place=e=>{tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+'px'};
+  document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t||t===cur)return;cur=t;tip.textContent=t.dataset.tip;tip.hidden=false;place(e)});
+  document.addEventListener('pointermove',e=>{if(cur)place(e)});
+  document.addEventListener('pointerout',e=>{if(cur&&!(e.relatedTarget&&cur.contains(e.relatedTarget))){cur=null;tip.hidden=true}});
+  document.addEventListener('focusin',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t)return;const r=t.getBoundingClientRect();tip.textContent=t.dataset.tip;tip.hidden=false;tip.style.left=Math.max(8,r.left)+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+'px'});
+  document.addEventListener('focusout',()=>{tip.hidden=true;cur=null});
+})();
+boot();
+</script>
