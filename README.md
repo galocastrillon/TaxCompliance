@@ -8,4 +8,4 @@ Aplicación web (un solo HTML, bilingüe español / chino simplificado) para la 
 
 Las cargas son incrementales: solo se agregan períodos nuevos y sustitutivas nuevas; las revisiones ya justificadas no se modifican.
 
-Los datos de las compañías no están en este repositorio (viven en la base del Artifact).
+Para correrla en la web fuera de Claude, ver `docs/SETUP.md` (Supabase + GitHub Pages). Los datos de las compañías no están en este repositorio.
